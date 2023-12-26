@@ -1,0 +1,201 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Staff {
+  id                 Int       @id @default(autoincrement())
+  name               String
+  email              String    @unique
+  password           String
+  phone_number       String    @unique
+  image              String?
+  password_change_at DateTime  @default(now())
+  last_login_at      DateTime?
+  registry_at        DateTime  @default(now())
+  role               String
+  orders             Order[]
+}
+
+model User {
+  id                 Int                     @id @default(autoincrement())
+  name               String?
+  email              String                  @unique
+  password           String
+  phone_number       String                  @unique
+  image              String?
+  password_change_at DateTime                @default(now())
+  last_login_at      DateTime?
+  registry_at        DateTime                @default(now())
+  recipients         Recipient_information[]
+  user_own_vouchers  User_own_voucher[]
+  review             Review[]
+}
+
+model Recipient_information {
+  id           Int     @id @default(autoincrement())
+  name         String
+  address      String
+  phone_number String
+  user         User?   @relation(fields: [user_id], references: [id])
+  user_id      Int?
+  orders       Order[]
+}
+
+model Product {
+  id                      Int                       @id @default(autoincrement())
+  name                    String
+  manufacturer            String
+  created_at              DateTime                  @default(now())
+  pattern                 String[]
+  occasion                String[]
+  material                String[]
+  category_id             Int
+  variants                Variant[]
+  analyze_product_monthly Analyze_product_monthly[]
+  voucher_apply_product   Voucher_apply_product[]
+  product_has_category    Product_has_category[]
+}
+
+model Voucher {
+  id                    Int                     @id @default(autoincrement())
+  name                  String
+  created_at            DateTime                @default(now())
+  started_at            DateTime
+  expired_ad            DateTime
+  quantity              Int
+  min_price_apply       Int
+  max_price             Int
+  sale_percent          Int
+  user_own_vouchers     User_own_voucher[]
+  voucher_apply_product Voucher_apply_product[]
+}
+
+model User_own_voucher {
+  id         Int     @id @default(autoincrement())
+  voucher_id Int
+  is_used    Boolean
+  user       User    @relation(fields: [user_id], references: [id])
+  user_id    Int
+  voucher    Voucher @relation(fields: [voucher_id], references: [id])
+}
+
+model Category {
+  id                   Int                    @id @default(autoincrement())
+  name                 String
+  image                String
+  parent_category_id   Int?
+  parent_category      Category?              @relation("parent_category", fields: [parent_category_id], references: [id])
+  sub_categories       Category[]             @relation("parent_category")
+  product_has_category Product_has_category[]
+}
+
+model Variant {
+  id            Int             @id @default(autoincrement())
+  color         String
+  size          String?
+  price_import  Int
+  price_sale    Int
+  price_export  Int
+  quantity      Int
+  updated_at    DateTime?
+  product_id    Int
+  product       Product         @relation(fields: [product_id], references: [id])
+  Order_detail  Order_detail[]
+  Variant_image Variant_image[]
+}
+
+model Variant_image {
+  id         Int     @id @default(autoincrement())
+  variant_id Int
+  image      String
+  variant    Variant @relation(fields: [variant_id], references: [id])
+}
+
+model Shipping_method {
+  id     Int     @id @default(autoincrement())
+  name   String
+  price  Int
+  orders Order[]
+}
+
+model Payment_method {
+  id     Int     @id @default(autoincrement())
+  name   String
+  orders Order[]
+}
+
+model Order {
+  id                       Int                   @id @default(autoincrement())
+  status                   String
+  description              String?
+  webhook_data             String?
+  amount                   Int
+  created_at               DateTime              @default(now())
+  updated_at               DateTime?
+  transaction_at           DateTime?
+  staff_id                 Int
+  staff                    Staff                 @relation(fields: [staff_id], references: [id])
+  recipient_information_id Int
+  recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
+  shipping_method_id       Int
+  shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
+  payment_method_id        Int
+  payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
+  order_details            Order_detail[]
+  @@index([recipient_information_id(sort: Asc), staff_id(sort: Asc), created_at(sort: Desc)])
+}
+
+model Order_detail {
+  id         Int      @id @default(autoincrement())
+  quantity   Int
+  variant_id Int
+  variant    Variant  @relation(fields: [variant_id], references: [id])
+  order_id   Int
+  order      Order    @relation(fields: [order_id], references: [id])
+  Review     Review[]
+}
+
+model Review {
+  id              Int          @id @default(autoincrement())
+  rating          Int
+  image           String
+  content         String
+  created_at      DateTime     @default(now())
+  user_id         Int
+  user            User         @relation(fields: [user_id], references: [id])
+  order_detail_id Int
+  order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
+}
+
+model Analyze_product_monthly {
+  id         Int     @id @default(autoincrement())
+  year       Int
+  month      Int
+  quantity   Int
+  product_id Int
+  product    Product @relation(fields: [product_id], references: [id])
+}
+
+model Voucher_apply_product {
+  id         Int     @id @default(autoincrement())
+  voucher_id Int
+  product_id Int
+  voucher    Voucher @relation(fields: [voucher_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
+}
+
+model Product_has_category {
+  id          Int      @id @default(autoincrement())
+  category_id Int
+  product_id  Int
+  category    Category @relation(fields: [category_id], references: [id])
+  product     Product  @relation(fields: [product_id], references: [id])
+}
