@@ -88,9 +88,25 @@ model Variant {
   quantity     Int
   updated_at   DateTime?
   product_id   Int
-  image        Json
   product      Product        @relation(fields: [product_id], references: [id])
   order_detail Order_detail[]
+  variant_Image Variant_Image[]
+}
+
+model Color {
+  id Int @id @default(autoincrement())
+  name String
+  color_code String
+  variant_Image Variant_Image[]
+}
+
+model Variant_Image {
+  id Int @id @default(autoincrement())
+  variant_id Int
+  variant Variant @relation(fields: [variant_id], references:[id])
+  color_id Int
+  color Color @relation(fields: [color_id], references: [id])
+  url_image String[]
 }
 
 model Shipping_method {
