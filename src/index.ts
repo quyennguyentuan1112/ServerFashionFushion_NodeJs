@@ -16,6 +16,7 @@ app.use(express.urlencoded({ extended: true }))
 app.use(express.json())
 UserRoute(app)
 ProductRoute(app)
+
 app.get('/test', (req, res) => {
   res.json({ message: 'Xin chào, đây là BE' });
 });
