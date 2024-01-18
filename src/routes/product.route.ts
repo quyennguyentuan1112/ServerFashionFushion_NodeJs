@@ -5,7 +5,7 @@ import { createProductSchema } from '@/schema/product.schema'
 const router = express.Router()
 
 const ProductRoute = (app: Express) => {
-  app.post('', [validate({schema: createProductSchema, part: "body"})], productController.createProduct)
+  router.post('', [validate({ schema: createProductSchema, part: 'body' })], productController.createProduct)
   return app.use('/product', router)
 }
 
