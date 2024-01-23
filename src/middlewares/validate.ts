@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
-import logger from '../logger'
+import logger from '../libs/logger'
+import { CODE } from '@/config/constants'
 const ajv = new Ajv()
 addFormats(ajv)
 
@@ -19,12 +20,11 @@ export default function validate({ schema, part }: ValidateOptions) {
     const valid = validate(data)
     if (!valid) {
       const result = {
-        code: -1,
-        message: 'fail',
-        data: null
+        code: CODE.BAD_REQUEST,
+        message: validate.errors,
       }
       logger.error(data)
-      return res.status(400).json(data)
+      return res.status(400).json(result)
     }
     next()
   }

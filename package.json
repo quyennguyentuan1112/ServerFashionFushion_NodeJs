@@ -14,7 +14,9 @@
     "lint:fix": "eslint . --fix",
     "prettier": "prettier --check .",
     "prettier:fix": "prettier --write .",
-    "prisma": "npx prisma migrate dev --name init",
+    "prisma:db-pull": "prisma db pull",
+    "prisma:generate": "prisma generate",
+    "prisma:update": "npm run prisma:db-pull && npm run prisma:generate",
     "up": "docker-compose up -d",
     "down": "docker-compose down"
   },
