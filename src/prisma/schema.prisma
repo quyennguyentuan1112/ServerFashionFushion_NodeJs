@@ -77,17 +77,19 @@ model Voucher {
 
 model Category {
   id                     Int                         @id @default(autoincrement())
-  name                   String
+  name                   String                      @unique
   product_has_category   Product_has_category[]
   category_apply_voucher Category_apply_voucher[]
-  child_category         Category_belongs_category[]
+  child_category         Category_belongs_category[] @relation("parent_category")
+  parent_category        Category_belongs_category[] @relation("child_category")
 }
 
 model Category_belongs_category {
   id                 Int      @id @default(autoincrement())
-  category_id        Int
-  category_parent_id Int
-  category_parent    Category @relation(fields: [category_parent_id], references: [id])
+  child_category_id  Int
+  parent_category_id Int
+  parent_category    Category @relation(name: "parent_category", fields: [parent_category_id], references: [id])
+  child_category     Category @relation(name: "child_category", fields: [child_category_id], references: [id])
 }
 
 model Variant {
@@ -104,7 +106,7 @@ model Variant {
   product               Product                 @relation(fields: [product_id], references: [id])
   color                 Color                   @relation(fields: [color_id], references: [id])
   order_detail          Order_detail[]
-  Variant_apply_voucher Variant_apply_voucher[]
+  variant_apply_voucher Variant_apply_voucher[]
 }
 
 model Color {

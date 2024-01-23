@@ -4,9 +4,9 @@ type Fields = {
   [key: string]: any;
 };
 
-export const resultTemplate = (code: CodeKeyType, message: MessageKeyType, optionalFields?: Fields) => ({
+export const resultTemplate = (code: CodeKeyType, message: MessageKeyType, data?: Fields) => ({
   code: CODE[code],
   message: MESSAGE[message],
-  ...optionalFields,
+  data,
 });
 
