@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -43,9 +40,9 @@ model Recipient_information {
   name         String
   address      String
   phone_number String
-  user         User?   @relation(fields: [user_id], references: [id])
   user_id      Int?
   orders       Order[]
+  user         User?   @relation(fields: [user_id], references: [id])
 }
 
 model Product {
@@ -55,10 +52,10 @@ model Product {
   created_at              DateTime                  @default(now())
   pattern                 String[]
   material                String[]
-  variant                 Variant[]
   analyze_product_monthly Analyze_product_monthly[]
-  product_has_category    Product_has_category[]
   Product_apply_voucher   Product_apply_voucher[]
+  product_has_category    Product_has_category[]
+  variant                 Variant[]
 }
 
 model Voucher {
@@ -69,25 +66,27 @@ model Voucher {
   expired_at             DateTime
   quantity               Int
   condition              Json
-  order                  Order[]
   category_apply_voucher Category_apply_voucher[]
+  order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
   variant_apply_voucher  Variant_apply_voucher[]
 }
 
 model Category {
   id                     Int                         @id @default(autoincrement())
-  name                   String
-  product_has_category   Product_has_category[]
+  name                   String                      @unique
   category_apply_voucher Category_apply_voucher[]
-  child_category         Category_belongs_category[]
+  parent_category        Category_belongs_category[] @relation("child_category")
+  child_category         Category_belongs_category[] @relation("parent_category")
+  product_has_category   Product_has_category[]
 }
 
 model Category_belongs_category {
   id                 Int      @id @default(autoincrement())
-  category_id        Int
-  category_parent_id Int
-  category_parent    Category @relation(fields: [category_parent_id], references: [id])
+  child_category_id  Int
+  parent_category_id Int
+  child_category     Category @relation("child_category", fields: [child_category_id], references: [id])
+  parent_category    Category @relation("parent_category", fields: [parent_category_id], references: [id])
 }
 
 model Variant {
@@ -101,10 +100,10 @@ model Variant {
   updated_at            DateTime?
   product_id            Int
   color_id              Int
-  product               Product                 @relation(fields: [product_id], references: [id])
-  color                 Color                   @relation(fields: [color_id], references: [id])
   order_detail          Order_detail[]
-  Variant_apply_voucher Variant_apply_voucher[]
+  color                 Color                   @relation(fields: [color_id], references: [id])
+  product               Product                 @relation(fields: [product_id], references: [id])
+  variant_apply_voucher Variant_apply_voucher[]
 }
 
 model Color {
@@ -137,18 +136,18 @@ model Order {
   updated_at               DateTime?
   transaction_at           DateTime?
   staff_id                 Int
-  staff                    Staff                 @relation(fields: [staff_id], references: [id])
   recipient_information_id Int
-  recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method_id       Int
-  shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
   payment_method_id        Int
-  payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   voucher_id               Int
+  payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
+  recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
+  shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
+  staff                    Staff                 @relation(fields: [staff_id], references: [id])
   vouder                   Voucher               @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
-  @@index([recipient_information_id(sort: Asc), staff_id(sort: Asc), created_at(sort: Desc)])
+  @@index([recipient_information_id, staff_id, created_at(sort: Desc)])
 }
 
 model Order_detail {
@@ -156,9 +155,9 @@ model Order_detail {
   quantity   Int
   price      Int
   variant_id Int
-  variant    Variant  @relation(fields: [variant_id], references: [id])
   order_id   Int
   order      Order    @relation(fields: [order_id], references: [id])
+  variant    Variant  @relation(fields: [variant_id], references: [id])
   Review     Review[]
 }
 
@@ -169,9 +168,9 @@ model Review {
   content         String
   created_at      DateTime     @default(now())
   user_id         Int
-  user            User         @relation(fields: [user_id], references: [id])
   order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
+  user            User         @relation(fields: [user_id], references: [id])
 }
 
 model Product_has_category {

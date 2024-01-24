@@ -24,4 +24,5 @@ const logger: Logger = createLogger({
   level: 'info',
   transports: [new transports.Console({ format: combine(myCustomFormat) })]
 })
+
 export default logger
