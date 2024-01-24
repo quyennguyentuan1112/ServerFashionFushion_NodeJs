@@ -31,7 +31,7 @@ export class MulterS3Uploader {
   constructor(config: MulterS3UploadConfig) {
     this.s3 = new S3Client({
       region: config.region,
-      endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+      // endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey
@@ -52,7 +52,7 @@ export class MulterS3Uploader {
           cb(null, MulterS3Uploader.createDestinationFilePath(suffix, config.folder))
         }
       }),
-      limits: { fileSize: 1024 * 1024 * 5 }, // 50MB
+      limits: { fileSize: 1024 * 1024 * 5 }, // 5MB
       fileFilter(req, file, cb) {
         const extname = filetypes.test(path.extname(file.originalname).toLowerCase())
         const mimetype = filetypes.test(file.mimetype.replace('image/', ''))
@@ -111,26 +111,21 @@ export class MulterS3Uploader {
 }
 
 export const multerS3Uploader = (folder: ImageType) => {
-  const CLOUDFLARE_R2_ACCOUNT_ID = process.env.CLOUDFLARE_R2_ACCOUNT_ID
-  const CLOUDFLARE_R2_ACCESS_KEY_ID = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID
-  const CLOUDFLARE_R2_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY
-  const CLOUDFLARE_R2_BUCKET = process.env.CLOUDFLARE_R2_BUCKET
-  if (
-    !CLOUDFLARE_R2_ACCOUNT_ID ||
-    !CLOUDFLARE_R2_ACCESS_KEY_ID ||
-    !CLOUDFLARE_R2_SECRET_ACCESS_KEY ||
-    !CLOUDFLARE_R2_BUCKET
-  ) {
+  const AWS_S3_ACCOUNT_ID = process.env.AWS_S3_ACCOUNT_ID
+  const AWS_S3_ACCESS_KEY_ID = process.env.AWS_S3_ACCESS_KEY_ID
+  const AWS_S3_SECRET_ACCESS_KEY = process.env.AWS_S3_SECRET_ACCESS_KEY
+  const AWS_S3_BUCKET = process.env.AWS_S3_BUCKET
+  if (!AWS_S3_ACCOUNT_ID || !AWS_S3_ACCESS_KEY_ID || !AWS_S3_SECRET_ACCESS_KEY || !AWS_S3_BUCKET) {
     throw new Error(
       'CLOUDFLARE_R2_ACCOUNT_ID or CLOUDFLARE_R2_ACCESS_KEY_ID or CLOUDFLARE_R2_SECRET_ACCESS_KEY or CLOUDFLARE_R2_BUCKET is not defined.'
     )
   }
   const upload = new MulterS3Uploader({
-    accountId: CLOUDFLARE_R2_ACCOUNT_ID,
-    accessKeyId: CLOUDFLARE_R2_ACCESS_KEY_ID,
-    secretAccessKey: CLOUDFLARE_R2_ACCESS_KEY_ID,
+    accountId: AWS_S3_ACCOUNT_ID,
+    accessKeyId: AWS_S3_ACCESS_KEY_ID,
+    secretAccessKey: AWS_S3_ACCOUNT_ID,
     region: 'auto',
-    destinationBucketName: CLOUDFLARE_R2_BUCKET,
+    destinationBucketName: AWS_S3_BUCKET,
     folder
   })
   return upload

@@ -1,5 +1,5 @@
 import { Static, Type } from '@sinclair/typebox'
-import { nameSchema } from './common.schema'
+import { nameSchema, numberSchema } from './common.schema'
 
 export const createCategorySchema = Type.Object({
   name: nameSchema,
@@ -10,8 +10,8 @@ export const createCategorySchema = Type.Object({
 export type ICreateCategory = Static<typeof createCategorySchema>
 
 export const getCategorySchema = Type.Object({
-  parent_category_id: Type.Optional(Type.String({ pattern: '^[1-9][0-9]*$' })),
-  child_category_id: Type.Optional(Type.String({ pattern: '^[1-9][0-9]*$' }))
+  parent_category_id: Type.Optional(numberSchema),
+  child_category_id: Type.Optional(numberSchema)
 })
 
 export type IGetCategory = Static<typeof getCategorySchema>
