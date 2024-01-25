@@ -19,8 +19,13 @@
     "prisma:generate": "prisma generate",
     "prisma:update": "npm run prisma:db-pull && npm run prisma:generate",
     "up": "docker-compose up -d",
-    "down": "docker-compose down"
+    "down": "docker-compose down",
+    "ts.check": "tsc --project tsconfig.json"
   },
+  "pre-commit": [
+    "ts.check",
+    "build"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -39,6 +44,7 @@
     "mysql2": "^3.6.5",
     "neo4j-driver": "^5.14.0",
     "nodemon": "^3.0.1",
+    "pre-commit": "^1.2.2",
     "winston": "^3.11.0"
   },
   "devDependencies": {
