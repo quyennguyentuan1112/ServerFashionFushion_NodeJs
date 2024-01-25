@@ -27,9 +27,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
-const productController = __importStar(require("../controllers/product.controller"));
-const validate_1 = __importDefault(require("../middlewares/validate"));
-const product_schema_1 = require("../schema/product.schema");
+const productController = __importStar(require("@/controllers/product.controller"));
+const validate_1 = __importDefault(require("@/middlewares/validate"));
+const product_schema_1 = require("@/schema/product.schema");
 const router = express_1.default.Router();
 const ProductRoute = (app) => {
     router.post('product', (0, validate_1.default)({ schema: product_schema_1.createProductSchema, part: 'body' }), productController.createProduct);

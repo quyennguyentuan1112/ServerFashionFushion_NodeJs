@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const ajv_1 = __importDefault(require("ajv"));
 const ajv_formats_1 = __importDefault(require("ajv-formats"));
 const logger_1 = __importDefault(require("../libs/logger"));
-const constants_1 = require("../config/constants");
+const constants_1 = require("@/config/constants");
 const ajv = (0, ajv_formats_1.default)(new ajv_1.default({}), [
     'date-time',
     'time',

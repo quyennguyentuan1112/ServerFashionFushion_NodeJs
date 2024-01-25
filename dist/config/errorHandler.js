@@ -4,8 +4,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.errorHandler = exports.appErrorHandler = void 0;
-const logger_1 = __importDefault(require("../libs/logger"));
-const result_template_1 = require("../utils/result-template");
+const logger_1 = __importDefault(require("@/libs/logger"));
+const result_template_1 = require("@/utils/result-template");
 const constants_1 = require("./constants");
 const appError_1 = require("./appError");
 const appErrorHandler = (err, req, res, next) => {

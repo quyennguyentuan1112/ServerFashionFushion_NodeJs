@@ -4,8 +4,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteCategory = exports.addCategory = exports.getRootCategory = exports.getCategory = void 0;
-const result_template_1 = require("../utils/result-template");
-const prisma_1 = __importDefault(require("../libs/prisma"));
+const result_template_1 = require("@/utils/result-template");
+const prisma_1 = __importDefault(require("@/libs/prisma"));
 const getCategory = async (req, res, next) => {
     const { child_category_id, parent_category_id } = req.query;
     try {
