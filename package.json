@@ -24,9 +24,7 @@
     "ts.check": "tsc --project tsconfig.json"
   },
   "pre-commit": [
-    "ts.check",
-    "build",
-    "add-build"
+    "ts.check"
   ],
   "author": "",
   "license": "ISC",
