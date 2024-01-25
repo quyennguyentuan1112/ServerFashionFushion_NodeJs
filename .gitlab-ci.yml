@@ -1,0 +1,21 @@
+stages:
+  - test
+  - deploy
+
+variables:
+  NODE_ENV: 'production'
+
+test:
+  stage: test
+  script:
+    - npm install
+    - npm test
+
+deploy:
+  stage: deploy
+  script:
+    - npm install
+    - npm run build
+    -  # Add your deployment commands here
+  only:
+    - develop
