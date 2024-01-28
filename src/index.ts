@@ -26,6 +26,5 @@ app.listen(port, () => {
   logger.info('Press CTRL-C to stop\n')
 })
 
-app.use(appErrorHandler);
-app.use(errorHandler);
-
+app.use(appErrorHandler)
+app.use(errorHandler)

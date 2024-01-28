@@ -2,17 +2,19 @@ import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client
 import multer, { Multer } from 'multer'
 import multerS3 from 'multer-s3'
 import path from 'path'
+import dotenv from 'dotenv'
+import { AppError } from '@/config/appError'
 
-export type ImageType = 'product' | 'review' | 'user' | 'banner'
+dotenv.config()
 
-const filetypes = /jpeg|jpg|png/
+export type ImageType = 'product' | 'review' | 'user' | 'banner' | 'category'
 
 const AWS_S3_ACCOUNT_ID = process.env.AWS_S3_ACCOUNT_ID
 const AWS_S3_ACCESS_KEY_ID = process.env.AWS_S3_ACCESS_KEY_ID
 const AWS_S3_SECRET_ACCESS_KEY = process.env.AWS_S3_SECRET_ACCESS_KEY
 const AWS_S3_BUCKET = process.env.AWS_S3_BUCKET
-
-if (!AWS_S3_ACCOUNT_ID || !AWS_S3_ACCESS_KEY_ID || !AWS_S3_SECRET_ACCESS_KEY || !AWS_S3_BUCKET) {
+const AWS_S3_REGION = process.env.AWS_S3_REGION
+if (!AWS_S3_ACCOUNT_ID || !AWS_S3_ACCESS_KEY_ID || !AWS_S3_SECRET_ACCESS_KEY || !AWS_S3_BUCKET || !AWS_S3_REGION) {
   throw new Error(
     'AWS_S3_ACCOUNT_ID or AWS_S3_ACCESS_KEY_ID or AWS_S3_SECRET_ACCESS_KEY or AWS_S3_BUCKET is not defined.'
   )
@@ -23,7 +25,7 @@ const s3 = new S3Client({
     accessKeyId: AWS_S3_ACCESS_KEY_ID,
     secretAccessKey: AWS_S3_SECRET_ACCESS_KEY
   },
-  region: 'auto'
+  region: AWS_S3_REGION
 })
 
 const s3Storage = (folder: ImageType) =>
@@ -55,7 +57,7 @@ function sanitizeFile(file: Express.Multer.File, cb: multer.FileFilterCallback) 
     return cb(null, true) // no errors
   } else {
     // pass error msg to callback, which can be displayed in frontend
-    cb(new Error('Error: File type not allowed!'))
+    cb(new AppError('BAD_REQUEST', 'FILE_TYPE_NOT_ALLOWED'))
   }
 }
 

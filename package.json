@@ -17,6 +17,7 @@
     "prisma:db-pull": "prisma db pull",
     "prisma:db-push": "prisma db push",
     "prisma:generate": "prisma generate",
+    "prisma:migrate": "npm run prisma:db-push && npm run prisma:generate",
     "add-build": "git add dist",
     "prisma:update": "npm run prisma:db-pull && npm run prisma:generate",
     "up": "docker-compose up -d",

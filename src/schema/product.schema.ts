@@ -6,7 +6,8 @@ export const createProductSchema = Type.Object({
   name: nameSchema,
   manufacturer: nameSchema,
   pattern: Type.Array(nameSchema, { minItems: 1 }),
-  material: Type.Array(nameSchema, { minItems: 1 })
+  material: Type.Array(nameSchema, { minItems: 1 }),
+  category_id: Type.Number()
 })
 
 //Export Type
