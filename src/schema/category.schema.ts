@@ -25,11 +25,6 @@ export const getCategorySchema = Type.Object({
 
 export type IGetCategory = Static<typeof getCategorySchema>
 
-export const addRelationCategorySchema = Type.Object({
-  parent_category_id: numberSchema,
-  child_category_id: numberSchema
-})
-
 export const deleteCategorySchema = Type.Object({
   category_id: numberSchema
 })

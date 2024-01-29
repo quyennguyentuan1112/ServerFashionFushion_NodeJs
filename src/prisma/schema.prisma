@@ -49,18 +49,11 @@ model Product {
   id                      Int                       @id @default(autoincrement())
   name                    String
   manufacturer            String?
-  created_at              DateTime                  @default(now())
   pattern                 String?
-  collar                  String?
-  sleeve_length           String?
-  sleeve_type             String?
-  length                  String?
-  fit_type                String?
-  fabric                  String?
+  style                   String?
   material                String?
-  composition             String?
-  care_instructions       String?
-  thin                    String?
+  others                  Json?
+  created_at              DateTime                  @default(now())
   analyze_product_monthly Analyze_product_monthly[]
   product_apply_voucher   Product_apply_voucher[]
   category                Category                  @relation(fields: [category_id], references: [id])
@@ -98,10 +91,10 @@ model Category {
 model Variant {
   id                    Int                     @id @default(autoincrement())
   size                  String?
-  price_import          Int
+  price_import          Int?
   price_sale            Int?
   price_export          Int?
-  remain_quantity       Int
+  remain_quantity       Int?
   updated_at            DateTime?
   product_id            Int
   color_id              Int
@@ -117,7 +110,7 @@ model Variant {
 model Variant_image {
   id         Int     @id @default(autoincrement())
   image      String
-  model      String
+  model      String?
   variant    Variant @relation(fields: [variant_id], references: [id])
   variant_id Int
 }
