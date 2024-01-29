@@ -5,8 +5,17 @@ import { nameSchema } from './common.schema'
 export const createProductSchema = Type.Object({
   name: nameSchema,
   manufacturer: nameSchema,
-  pattern: Type.Array(nameSchema, { minItems: 1 }),
-  material: Type.Array(nameSchema, { minItems: 1 }),
+  pattern: Type.Optional(nameSchema),
+  material: Type.Optional(nameSchema),
+  collar: Type.Optional(nameSchema),
+  sleeve_length: Type.Optional(nameSchema),
+  sleeve_type: Type.Optional(nameSchema),
+  length: Type.Optional(nameSchema),
+  fit_type: Type.Optional(nameSchema),
+  fabric: Type.Optional(nameSchema),
+  composition: Type.Optional(nameSchema),
+  care_instructions: Type.Optional(nameSchema),
+  thin: Type.Optional(nameSchema),
   category_id: Type.Number()
 })
 

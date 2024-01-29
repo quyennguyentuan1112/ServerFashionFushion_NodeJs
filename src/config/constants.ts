@@ -25,7 +25,8 @@ export const MESSAGE = {
   ACCOUNT_NOT_FOUND: 'Account not found',
   ACCOUNT_NOT_ACTIVE: 'Account not active',
   FILE_TYPE_NOT_ALLOWED: 'File type not allowed',
-  INVALID_PARAMS: 'Invalid params'
+  INVALID_PARAMS: 'Invalid params',
+  CATEGORY_EXISTED: 'Category existed'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
