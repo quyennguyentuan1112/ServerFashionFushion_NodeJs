@@ -3,6 +3,7 @@ import { ICreateCategory, IDeleteCategory, IGetCategory, IUpdateCategory } from 
 import { resultTemplate } from '@/utils/result-template'
 import { NextFunction, Request, Response } from 'express'
 import prisma from '@/libs/prisma'
+import { deleteImage } from '@/services/s3.service'
 
 export const getCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { child_category_id, parent_category_id }: IGetCategory = req.query
@@ -118,11 +119,28 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
 }
 export const updateCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { category_id, child_categories_id, parent_category_id }: IUpdateCategory = req.body
+  const file = req.file as Express.MulterS3.File
+
   try {
     if (parent_category_id) {
+      const category = await prisma.category.findFirst({
+        where: {
+          id: parseInt(category_id)
+        }
+      })
+
+      if (category?.image && file) {
+        await deleteImage(category.image)
+      }
+
+      if (!category) {
+        throw new AppError('NOT_FOUND', 'NOT_FOUND')
+      }
+
       await prisma.category.update({
         data: {
-          parent_category_id: category_id ? parseInt(category_id) : null
+          parent_category_id: parent_category_id ? parseInt(parent_category_id) : null,
+          image: file ? file.location : category.image
         },
         where: {
           id: parseInt(category_id)
@@ -130,14 +148,25 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
       })
     }
     if (child_categories_id && child_categories_id.length > 0) {
+      // Delete old parent_category_id
       await prisma.category.updateMany({
+        data: {
+          parent_category_id: null
+        },
+        where: {
+          parent_category_id: parseInt(category_id)
+        }
+      })
+
+      // Add new old parent_category_id
+      await prisma.category.updateMany({
+        data: {
+          parent_category_id: parseInt(category_id)
+        },
         where: {
           id: {
             in: child_categories_id.map((id) => parseInt(id))
           }
-        },
-        data: {
-          parent_category_id: parseInt(category_id)
         }
       })
     }

@@ -4,6 +4,7 @@ import multerS3 from 'multer-s3'
 import path from 'path'
 import dotenv from 'dotenv'
 import { AppError } from '@/config/appError'
+import logger from '@/libs/logger'
 
 dotenv.config()
 
@@ -71,3 +72,22 @@ export const uploadImage = (folder: ImageType, fileSizeMb?: number) =>
       fileSize: fileSizeMb ? 1024 * 1024 * fileSizeMb : 1024 * 1024 * 1 // 1mb file size
     }
   })
+
+export const deleteImage = async (imageUrl: string) => {
+  // Tách URL để lấy key
+  const urlParts = imageUrl.split('/')
+  const bucket = urlParts[2].split('.')[0] // Lấy tên bucket từ URL
+  const key = urlParts.slice(3).join('/') // Lấy key từ URL
+
+  const deleteParams = {
+    Bucket: bucket,
+    Key: key
+  }
+
+  try {
+    await s3.send(new DeleteObjectCommand(deleteParams))
+    logger.info(`File ${key} deleted successfully`)
+  } catch (err) {
+    logger.error('Error', err)
+  }
+}
