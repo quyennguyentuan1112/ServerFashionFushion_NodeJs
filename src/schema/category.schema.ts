@@ -31,7 +31,7 @@ export const addRelationCategorySchema = Type.Object({
 })
 
 export const deleteCategorySchema = Type.Object({
-  category_id: Type.Number()
+  category_id: numberSchema
 })
 
 export type IDeleteCategory = Static<typeof deleteCategorySchema>
