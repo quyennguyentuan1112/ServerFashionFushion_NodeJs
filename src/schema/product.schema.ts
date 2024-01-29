@@ -1,12 +1,21 @@
 import { Static, Type } from '@sinclair/typebox'
-import { nameSchema } from './common.schema'
+import { nameSchema, numberSchema } from './common.schema'
 
 //Declare type
 export const createProductSchema = Type.Object({
   name: nameSchema,
-  manufacturer: nameSchema,
-  pattern: Type.Array(nameSchema, { minItems: 1 }),
-  material: Type.Array(nameSchema, { minItems: 1 }),
+  manufacturer: Type.Optional(nameSchema),
+  pattern: Type.Optional(nameSchema),
+  material: Type.Optional(nameSchema),
+  style: Type.Optional(nameSchema),
+  others: Type.Optional(
+    Type.Array(
+      Type.Object({
+        name: nameSchema,
+        value: nameSchema
+      })
+    )
+  ),
   category_id: Type.Number()
 })
 
@@ -14,13 +23,13 @@ export const createProductSchema = Type.Object({
 export type ICreateProduct = Static<typeof createProductSchema>
 
 export const createVariantSchema = Type.Object({
-  image: Type.Array(nameSchema, { minItems: 0 }),
   size: Type.Optional(Type.String()),
-  price_import: Type.Optional(Type.Number()),
-  price_export: Type.Optional(Type.Number()),
-  price_sale: Type.Optional(Type.Number()),
-  remain_quantity: Type.Optional(Type.Number()),
-  color_id: Type.Number()
+  price_import: Type.Optional(numberSchema),
+  price_export: Type.Optional(numberSchema),
+  price_sale: Type.Optional(numberSchema),
+  remain_quantity: Type.Optional(numberSchema),
+  color_id: numberSchema,
+  product_id: numberSchema
 })
 
 export type ICreateVariant = Static<typeof createVariantSchema>

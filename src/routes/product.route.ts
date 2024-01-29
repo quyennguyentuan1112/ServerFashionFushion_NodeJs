@@ -6,14 +6,14 @@ import { createProductSchema, createVariantSchema } from '@/schema/product.schem
 const router = express.Router()
 
 const ProductRoute = (app: Express) => {
-  router.post('/product', validate({ schema: createProductSchema, part: 'body' }), productController.createProduct)
+  router.post('/', validate({ schema: createProductSchema, part: 'body' }), productController.createProduct)
   router.post(
     '/variant',
+    uploadImage('product', 3).array('image'),
     validate({ schema: createVariantSchema, part: 'body' }),
-    uploadImage('product').array('image'),
     productController.createVariant
   )
-  return app.use('/', router)
+  return app.use('/product', router)
 }
 
 export default ProductRoute

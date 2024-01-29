@@ -93,6 +93,17 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
   const { child_categories_id, name, parent_category_id }: ICreateCategory = req.body
   const file = req.file as Express.MulterS3.File
   try {
+    const checkExistedCategory = await prisma.category.findFirst({
+      where: {
+        name,
+        parent_category_id: parent_category_id ? parseInt(parent_category_id) : null
+      }
+    })
+
+    if (checkExistedCategory) {
+      throw new AppError('BAD_REQUEST', 'CATEGORY_EXISTED')
+    }
+
     const category = await prisma.category.create({
       data: {
         name,

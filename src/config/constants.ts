@@ -25,7 +25,9 @@ export const MESSAGE = {
   ACCOUNT_NOT_FOUND: 'Account not found',
   ACCOUNT_NOT_ACTIVE: 'Account not active',
   FILE_TYPE_NOT_ALLOWED: 'File type not allowed',
-  INVALID_PARAMS: 'Invalid params'
+  INVALID_PARAMS: 'Invalid params',
+  CATEGORY_EXISTED: 'Category existed',
+  INVALID_VARIANT_SIZE: 'Invalid variant size'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -38,6 +40,8 @@ export const ORDER_STATE = {
   CANCEL: 'CANCEL'
 }
 
-export const PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
+export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
 
-export const MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']
+export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
+
+export const PRODUCT_MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']
