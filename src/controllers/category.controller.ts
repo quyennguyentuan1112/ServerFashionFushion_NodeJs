@@ -176,13 +176,16 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
 
 export const deleteCategory = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { category_id }: IDeleteCategory = req.body
-    await prisma.category.delete({
+    const { category_id } = req.query as IDeleteCategory
+
+    const category = await prisma.category.delete({
       where: {
-        id: category_id
+        id: parseInt(category_id)
       }
     })
-
+    if (category && category?.image) {
+      await deleteImage(category.image)
+    }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)

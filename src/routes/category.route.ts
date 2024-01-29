@@ -1,7 +1,12 @@
 import express, { Express } from 'express'
 import * as categoryController from '../controllers/category.controller'
 import validate from '@/middlewares/validate'
-import { createCategorySchema, getCategorySchema, updateCategorySchema } from '@/schema/category.schema'
+import {
+  createCategorySchema,
+  deleteCategorySchema,
+  getCategorySchema,
+  updateCategorySchema
+} from '@/schema/category.schema'
 import { uploadImage } from '@/services/s3.service'
 const router = express.Router()
 
@@ -21,7 +26,7 @@ const CategoryRoute = (app: Express) => {
     validate({ schema: updateCategorySchema, part: 'body' }),
     categoryController.updateCategory
   )
-  router.delete('/', categoryController.deleteCategory)
+  router.delete('/', validate({ schema: deleteCategorySchema, part: 'query' }), categoryController.deleteCategory)
 
   return app.use('/category', router)
 }
