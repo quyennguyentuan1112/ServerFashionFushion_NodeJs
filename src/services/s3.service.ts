@@ -78,7 +78,7 @@ export const deleteImage = async (imageUrl: string) => {
   const urlParts = imageUrl.split('/')
   const bucket = urlParts[2].split('.')[0] // Lấy tên bucket từ URL
   const key = urlParts.slice(3).join('/') // Lấy key từ URL
-
+  console.log(bucket, key)
   const deleteParams = {
     Bucket: bucket,
     Key: key

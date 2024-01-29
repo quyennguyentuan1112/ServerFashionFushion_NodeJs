@@ -10,6 +10,7 @@ export const createCategorySchema = Type.Object({
 export type ICreateCategory = Static<typeof createCategorySchema>
 
 export const updateCategorySchema = Type.Object({
+  name: Type.Optional(nameSchema),
   category_id: numberSchema,
   parent_category_id: Type.Optional(numberSchema),
   child_categories_id: Type.Optional(Type.Array(numberSchema))

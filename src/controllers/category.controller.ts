@@ -118,35 +118,33 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
   }
 }
 export const updateCategory = async (req: Request, res: Response, next: NextFunction) => {
-  const { category_id, child_categories_id, parent_category_id }: IUpdateCategory = req.body
+  const { category_id, child_categories_id, parent_category_id, name }: IUpdateCategory = req.body
   const file = req.file as Express.MulterS3.File
 
   try {
-    if (parent_category_id) {
-      const category = await prisma.category.findFirst({
-        where: {
-          id: parseInt(category_id)
-        }
-      })
-
-      if (category?.image && file) {
-        await deleteImage(category.image)
+    const category = await prisma.category.findFirst({
+      where: {
+        id: parseInt(category_id)
       }
-
-      if (!category) {
-        throw new AppError('NOT_FOUND', 'NOT_FOUND')
-      }
-
-      await prisma.category.update({
-        data: {
-          parent_category_id: parent_category_id ? parseInt(parent_category_id) : null,
-          image: file ? file.location : category.image
-        },
-        where: {
-          id: parseInt(category_id)
-        }
-      })
+    })
+    if (!category) {
+      throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
+    if (category?.image && file) {
+      await deleteImage(category.image)
+    }
+
+    await prisma.category.update({
+      data: {
+        parent_category_id: parent_category_id ? parseInt(parent_category_id) : category.parent_category_id,
+        image: file ? file.location : category.image,
+        name: name ? name : category.name
+      },
+      where: {
+        id: parseInt(category_id)
+      }
+    })
+
     if (child_categories_id && child_categories_id.length > 0) {
       // Delete old parent_category_id
       await prisma.category.updateMany({
