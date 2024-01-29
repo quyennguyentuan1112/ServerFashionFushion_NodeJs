@@ -23,7 +23,9 @@ export const MESSAGE = {
   INCORRECT_TOKEN: 'Incorrect token',
   EXPIRED_TOKEN: 'Expired token',
   ACCOUNT_NOT_FOUND: 'Account not found',
-  ACCOUNT_NOT_ACTIVE: 'Account not active'
+  ACCOUNT_NOT_ACTIVE: 'Account not active',
+  FILE_TYPE_NOT_ALLOWED: 'File type not allowed',
+  INVALID_PARAMS: 'Invalid params'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -35,3 +37,7 @@ export const ORDER_STATE = {
   DONE: 'DONE',
   CANCEL: 'CANCEL'
 }
+
+export const PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
+
+export const MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']

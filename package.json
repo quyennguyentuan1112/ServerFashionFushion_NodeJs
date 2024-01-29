@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "npx nodemon",
-    "build": "rimraf ./dist && tsc && tsc-alias",
+    "build": "prisma generate && rimraf ./dist && tsc",
     "start": "node dist/index.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -17,10 +17,16 @@
     "prisma:db-pull": "prisma db pull",
     "prisma:db-push": "prisma db push",
     "prisma:generate": "prisma generate",
+    "prisma:migrate": "npm run prisma:db-push && npm run prisma:generate",
+    "add-build": "git add dist",
     "prisma:update": "npm run prisma:db-pull && npm run prisma:generate",
     "up": "docker-compose up -d",
-    "down": "docker-compose down"
+    "down": "docker-compose down",
+    "ts.check": "tsc --project tsconfig.json"
   },
+  "pre-commit": [
+    "ts.check"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -39,6 +45,7 @@
     "mysql2": "^3.6.5",
     "neo4j-driver": "^5.14.0",
     "nodemon": "^3.0.1",
+    "pre-commit": "^1.2.2",
     "winston": "^3.11.0"
   },
   "devDependencies": {

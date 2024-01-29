@@ -1,132 +1,93 @@
-import { Request } from 'express'
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import multer, { Multer } from 'multer'
 import multerS3 from 'multer-s3'
 import path from 'path'
-import { v4 as uuidv4 } from 'uuid'
+import dotenv from 'dotenv'
+import { AppError } from '@/config/appError'
+import logger from '@/libs/logger'
 
-type MulterS3UploadConfig = {
-  accountId: string
-  accessKeyId: string
-  secretAccessKey: string
-  region?: string
-  destinationBucketName: string
-  folder: string
-}
-export type ImageType = 'product' | 'review' | 'user' | 'banner'
+dotenv.config()
 
-const filetypes = /jpeg|jpg|png/
+export type ImageType = 'product' | 'review' | 'user' | 'banner' | 'category'
 
-export class MulterS3Uploader {
-  private s3: S3Client
-
-  public config: MulterS3UploadConfig
-
-  public uploadFile: Multer
-
-  public deleteImage: (Bucket: string, Key: string) => Promise<void>
-
-  public uploadBase64: (base64: string, pathImage: string) => Promise<string>
-
-  constructor(config: MulterS3UploadConfig) {
-    this.s3 = new S3Client({
-      region: config.region,
-      // endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey
-      }
-    })
-
-    this.config = config
-
-    this.uploadFile = multer({
-      storage: multerS3({
-        s3: this.s3,
-        bucket: config.destinationBucketName,
-        acl: 'public-read',
-        key(req: Request, file: Express.Multer.File, cb: (error: any, key?: string | undefined) => void) {
-          const typeDefault = file.mimetype.replace('image/', '')
-          const suffix = filetypes.test(typeDefault) ? typeDefault : 'png'
-
-          cb(null, MulterS3Uploader.createDestinationFilePath(suffix, config.folder))
-        }
-      }),
-      limits: { fileSize: 1024 * 1024 * 5 }, // 5MB
-      fileFilter(req, file, cb) {
-        const extname = filetypes.test(path.extname(file.originalname).toLowerCase())
-        const mimetype = filetypes.test(file.mimetype.replace('image/', ''))
-        if (!mimetype || !extname) {
-          req.headers.fileValidateError = 'Up load file that bai'
-        }
-        return cb(null, true)
-      }
-    })
-
-    this.deleteImage = async (Bucket: string, Key: string) => {
-      if (!Bucket || !Key) {
-        return
-      }
-      const command = new DeleteObjectCommand({
-        Bucket,
-        Key
-      })
-      await this.s3.send(command)
-    }
-
-    this.uploadBase64 = async (base64: string, pathImage: string) => {
-      const buffer = Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ''), 'base64')
-      return new Promise((resolve) => {
-        const bucket = process.env.CLOUDFLARE_R2_BUCKET
-
-        if (!bucket) {
-          throw new Error('CLOUDFLARE_R2_BUCKET environment variable is not defined.')
-        }
-
-        const command = new PutObjectCommand({
-          Key: pathImage,
-          Bucket: bucket,
-          Body: buffer,
-          ContentEncoding: 'base64'
-        })
-        const url = process.env.CLOUDFLARE_R2_PUBLIC_HOST_IMAGE
-        if (!url) {
-          throw new Error('CLOUDFLARE_R2_PUBLIC_HOST_IMAGE environment variable is not defined.')
-        }
-        this.s3
-          .send(command)
-          .then((data) => {
-            resolve(`${url}/${pathImage}`)
-          })
-          .catch((err) => {
-            resolve('')
-          })
-      })
-    }
-  }
-
-  static createDestinationFilePath(suffix: string, folder: string): string {
-    return `${folder}/${uuidv4()}.${suffix}`
-  }
+const AWS_S3_ACCOUNT_ID = process.env.AWS_S3_ACCOUNT_ID
+const AWS_S3_ACCESS_KEY_ID = process.env.AWS_S3_ACCESS_KEY_ID
+const AWS_S3_SECRET_ACCESS_KEY = process.env.AWS_S3_SECRET_ACCESS_KEY
+const AWS_S3_BUCKET = process.env.AWS_S3_BUCKET
+const AWS_S3_REGION = process.env.AWS_S3_REGION
+if (!AWS_S3_ACCOUNT_ID || !AWS_S3_ACCESS_KEY_ID || !AWS_S3_SECRET_ACCESS_KEY || !AWS_S3_BUCKET || !AWS_S3_REGION) {
+  throw new Error(
+    'AWS_S3_ACCOUNT_ID or AWS_S3_ACCESS_KEY_ID or AWS_S3_SECRET_ACCESS_KEY or AWS_S3_BUCKET is not defined.'
+  )
 }
 
-export const multerS3Uploader = (folder: ImageType) => {
-  const AWS_S3_ACCOUNT_ID = process.env.AWS_S3_ACCOUNT_ID
-  const AWS_S3_ACCESS_KEY_ID = process.env.AWS_S3_ACCESS_KEY_ID
-  const AWS_S3_SECRET_ACCESS_KEY = process.env.AWS_S3_SECRET_ACCESS_KEY
-  const AWS_S3_BUCKET = process.env.AWS_S3_BUCKET
-  if (!AWS_S3_ACCOUNT_ID || !AWS_S3_ACCESS_KEY_ID || !AWS_S3_SECRET_ACCESS_KEY || !AWS_S3_BUCKET) {
-    throw new Error(
-      'CLOUDFLARE_R2_ACCOUNT_ID or CLOUDFLARE_R2_ACCESS_KEY_ID or CLOUDFLARE_R2_SECRET_ACCESS_KEY or CLOUDFLARE_R2_BUCKET is not defined.'
-    )
-  }
-  const upload = new MulterS3Uploader({
-    accountId: AWS_S3_ACCOUNT_ID,
+const s3 = new S3Client({
+  credentials: {
     accessKeyId: AWS_S3_ACCESS_KEY_ID,
-    secretAccessKey: AWS_S3_ACCOUNT_ID,
-    region: 'auto',
-    destinationBucketName: AWS_S3_BUCKET,
-    folder
+    secretAccessKey: AWS_S3_SECRET_ACCESS_KEY
+  },
+  region: AWS_S3_REGION
+})
+
+const s3Storage = (folder: ImageType) =>
+  multerS3({
+    s3: s3,
+    bucket: AWS_S3_BUCKET,
+    acl: 'public-read',
+    metadata: (req, file, cb) => {
+      cb(null, { fieldname: file.fieldname })
+    },
+    key: (req, file, cb) => {
+      const dir = `${folder}/`
+      const fileName = Date.now() + '_' + file.fieldname + '_' + file.originalname
+      cb(null, dir + fileName)
+    }
   })
-  return upload
+
+function sanitizeFile(file: Express.Multer.File, cb: multer.FileFilterCallback) {
+  // Define the allowed extension
+  const fileExts = ['.png', '.jpg', '.jpeg', '.gif']
+
+  // Check allowed extensions
+  const isAllowedExt = fileExts.includes(path.extname(file.originalname.toLowerCase()))
+
+  // Mime type must be an image
+  const isAllowedMimeType = file.mimetype.startsWith('image/')
+
+  if (isAllowedExt && isAllowedMimeType) {
+    return cb(null, true) // no errors
+  } else {
+    // pass error msg to callback, which can be displayed in frontend
+    cb(new AppError('BAD_REQUEST', 'FILE_TYPE_NOT_ALLOWED'))
+  }
+}
+
+export const uploadImage = (folder: ImageType, fileSizeMb?: number) =>
+  multer({
+    storage: s3Storage(folder),
+    fileFilter: (req, file, callback) => {
+      sanitizeFile(file, callback)
+    },
+    limits: {
+      fileSize: fileSizeMb ? 1024 * 1024 * fileSizeMb : 1024 * 1024 * 1 // 1mb file size
+    }
+  })
+
+export const deleteImage = async (imageUrl: string) => {
+  // Tách URL để lấy key
+  const urlParts = imageUrl.split('/')
+  const bucket = urlParts[2].split('.')[0] // Lấy tên bucket từ URL
+  const key = urlParts.slice(3).join('/') // Lấy key từ URL
+  console.log(bucket, key)
+  const deleteParams = {
+    Bucket: bucket,
+    Key: key
+  }
+
+  try {
+    await s3.send(new DeleteObjectCommand(deleteParams))
+    logger.info(`File ${key} deleted successfully`)
+  } catch (err) {
+    logger.error('Error', err)
+  }
 }

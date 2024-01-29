@@ -48,14 +48,24 @@ model Recipient_information {
 model Product {
   id                      Int                       @id @default(autoincrement())
   name                    String
-  manufacturer            String
+  manufacturer            String?
   created_at              DateTime                  @default(now())
-  pattern                 String[]
-  material                String[]
+  pattern                 String?
+  collar                  String?
+  sleeve_length           String?
+  sleeve_type             String?
+  length                  String?
+  fit_type                String?
+  fabric                  String?
+  material                String?
+  composition             String?
+  care_instructions       String?
+  thin                    String?
   analyze_product_monthly Analyze_product_monthly[]
-  Product_apply_voucher   Product_apply_voucher[]
-  product_has_category    Product_has_category[]
+  product_apply_voucher   Product_apply_voucher[]
+  category                Category                  @relation(fields: [category_id], references: [id])
   variant                 Variant[]
+  category_id             Int
 }
 
 model Voucher {
@@ -73,25 +83,18 @@ model Voucher {
 }
 
 model Category {
-  id                     Int                         @id @default(autoincrement())
-  name                   String                      @unique
+  id                     Int                      @id @default(autoincrement())
+  name                   String
+  parent_category_id     Int?
+  image                  String?
   category_apply_voucher Category_apply_voucher[]
-  parent_category        Category_belongs_category[] @relation("child_category")
-  child_category         Category_belongs_category[] @relation("parent_category")
-  product_has_category   Product_has_category[]
-}
-
-model Category_belongs_category {
-  id                 Int      @id @default(autoincrement())
-  child_category_id  Int
-  parent_category_id Int
-  child_category     Category @relation("child_category", fields: [child_category_id], references: [id])
-  parent_category    Category @relation("parent_category", fields: [parent_category_id], references: [id])
+  parent_category        Category?                @relation("CategoryToCategory", fields: [parent_category_id], references: [id])
+  child_categories       Category[]               @relation("CategoryToCategory")
+  products               Product[]
 }
 
 model Variant {
   id                    Int                     @id @default(autoincrement())
-  image                 String[]
   size                  String?
   price_import          Int
   price_sale            Int?
@@ -104,12 +107,23 @@ model Variant {
   color                 Color                   @relation(fields: [color_id], references: [id])
   product               Product                 @relation(fields: [product_id], references: [id])
   variant_apply_voucher Variant_apply_voucher[]
+  variant_image         Variant_image[]
+
+  @@unique([size, color_id])
+}
+
+model Variant_image {
+  id         Int     @id @default(autoincrement())
+  image      String
+  model      String
+  variant    Variant @relation(fields: [variant_id], references: [id])
+  variant_id Int
 }
 
 model Color {
   id         Int       @id @default(autoincrement())
-  name       String
-  color_code String
+  name       String    @unique
+  color_code String    @unique
   variant    Variant[]
 }
 
@@ -158,7 +172,7 @@ model Order_detail {
   order_id   Int
   order      Order    @relation(fields: [order_id], references: [id])
   variant    Variant  @relation(fields: [variant_id], references: [id])
-  Review     Review[]
+  review     Review[]
 }
 
 model Review {
@@ -171,14 +185,6 @@ model Review {
   order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
-}
-
-model Product_has_category {
-  id          Int      @id @default(autoincrement())
-  category_id Int
-  product_id  Int
-  category    Category @relation(fields: [category_id], references: [id])
-  product     Product  @relation(fields: [product_id], references: [id])
 }
 
 model Category_apply_voucher {
