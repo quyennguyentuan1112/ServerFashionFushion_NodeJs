@@ -1,6 +1,6 @@
 import { addColors } from 'winston'
 import { NextFunction, Request, Response } from 'express'
-import { ICreateProduct, ICreateVariant } from '@/schema/product.schema'
+import { ICreateProduct, ICreateVariant, IGetProduct } from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
@@ -9,7 +9,7 @@ import { AppError } from '@/config/appError'
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
   try {
-    const product = await prisma.product.create({
+    await prisma.product.create({
       data: {
         ...data
       }
@@ -29,8 +29,17 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
     if (size && VARIANT_SIZE.includes(size) === false) {
       throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_SIZE')
     }
-
-    const variant = await prisma.variant.create({
+    const exitstedVariant = await prisma.variant.findFirst({
+      where: {
+        color_id: parseInt(color_id),
+        product_id: parseInt(product_id),
+        size: size
+      }
+    })
+    if (exitstedVariant) {
+      throw new AppError('BAD_REQUEST', 'VARIANT_EXISTED')
+    }
+    await prisma.variant.create({
       data: {
         price_export: price_export ? parseInt(price_export) : null,
         price_import: price_import ? parseInt(price_import) : null,
@@ -50,6 +59,25 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
+  const { page, limit, search, category_id } = req.query as IGetProduct
+  try {
+    const products = await prisma.product.findMany({
+      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
+      take: limit ? parseInt(limit) : 10,
+      where: {
+        category_id: category_id ? parseInt(category_id.toString()) : undefined,
+        name: search ? { contains: search } : undefined
+      },
+      orderBy: {}
+    })
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)
   }
