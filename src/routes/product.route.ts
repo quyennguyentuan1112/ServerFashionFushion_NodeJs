@@ -1,7 +1,7 @@
 import { uploadImage } from './../services/s3.service'
 import express, { Express } from 'express'
 import * as productController from '@/controllers/product.controller'
-import validate from '@/middlewares/validate'
+import validate from '@/middlewares/validate.middleware'
 import { createProductSchema, createVariantSchema, getProductSchema } from '@/schema/product.schema'
 const router = express.Router()
 

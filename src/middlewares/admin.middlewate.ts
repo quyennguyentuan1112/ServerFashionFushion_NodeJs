@@ -1,4 +1,3 @@
-import { sign, verify } from 'jsonwebtoken'
 import { AppError } from '@/config/appError'
 import { NextFunction, Request, Response } from 'express'
 import prisma from '@/libs/prisma'
