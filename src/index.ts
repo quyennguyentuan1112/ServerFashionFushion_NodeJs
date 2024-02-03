@@ -1,7 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
-import configDbNeo4j from '@/neo4j/configDbNeo4j'
+import '@/neo4j/configDbNeo4j'
 import UserRoute from '@/routes/user.route'
 import ProductRoute from '@/routes/product.route'
 import logger from '@/libs/logger'
@@ -11,8 +11,6 @@ dotenv.config()
 
 const app = express()
 const port = process.env.PORT_BACKEND || 8080
-
-configDbNeo4j()
 
 app.use(cors())
 app.use(express.urlencoded({ extended: true }))

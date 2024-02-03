@@ -1,6 +1,6 @@
 import express, { Express } from 'express'
 import * as categoryController from '../controllers/category.controller'
-import validate from '@/middlewares/validate'
+import validate from '@/middlewares/validate.middleware'
 import {
   createCategorySchema,
   deleteCategorySchema,

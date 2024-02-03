@@ -33,3 +33,13 @@ export const createVariantSchema = Type.Object({
 })
 
 export type ICreateVariant = Static<typeof createVariantSchema>
+
+export const getProductSchema = Type.Object({
+  product_id: Type.Optional(numberSchema),
+  category_id: Type.Optional(numberSchema),
+  search: Type.Optional(Type.String()),
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema)
+})
+
+export type IGetProduct = Static<typeof getProductSchema>

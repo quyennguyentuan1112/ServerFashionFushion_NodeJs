@@ -19,6 +19,8 @@ model Staff {
   registry_at        DateTime  @default(now())
   role               String
   orders             Order[]
+
+  @@index([id, name, email, phone_number])
 }
 
 model User {
@@ -33,6 +35,8 @@ model User {
   registry_at        DateTime                @default(now())
   recipients         Recipient_information[]
   review             Review[]
+
+  @@index([id, name, email, phone_number])
 }
 
 model Recipient_information {
@@ -43,6 +47,8 @@ model Recipient_information {
   user_id      Int?
   orders       Order[]
   user         User?   @relation(fields: [user_id], references: [id])
+
+  @@index([id, name, user_id, phone_number])
 }
 
 model Product {
@@ -57,8 +63,10 @@ model Product {
   analyze_product_monthly Analyze_product_monthly[]
   product_apply_voucher   Product_apply_voucher[]
   category                Category                  @relation(fields: [category_id], references: [id])
-  variant                 Variant[]
+  variants                Variant[]
   category_id             Int
+
+  @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
 
 model Voucher {
@@ -86,6 +94,7 @@ model Category {
   products               Product[]
 
   @@unique([name, parent_category_id])
+  @@index([id, parent_category_id, name])
 }
 
 model Variant {
@@ -104,7 +113,8 @@ model Variant {
   variant_apply_voucher Variant_apply_voucher[]
   variant_image         Variant_image[]
 
-  @@unique([size, color_id])
+  @@unique([size, color_id, product_id])
+  @@index([id, product_id, color_id, price_sale, price_export, price_import, remain_quantity])
 }
 
 model Variant_image {
@@ -113,6 +123,8 @@ model Variant_image {
   model      String?
   variant    Variant @relation(fields: [variant_id], references: [id])
   variant_id Int
+
+  @@index([variant_id, id])
 }
 
 model Color {
@@ -120,6 +132,8 @@ model Color {
   name       String    @unique
   color_code String    @unique
   variant    Variant[]
+
+  @@index([id, name])
 }
 
 model Shipping_method {

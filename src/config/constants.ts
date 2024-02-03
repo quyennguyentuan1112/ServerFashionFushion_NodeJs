@@ -27,7 +27,8 @@ export const MESSAGE = {
   FILE_TYPE_NOT_ALLOWED: 'File type not allowed',
   INVALID_PARAMS: 'Invalid params',
   CATEGORY_EXISTED: 'Category existed',
-  INVALID_VARIANT_SIZE: 'Invalid variant size'
+  INVALID_VARIANT_SIZE: 'Invalid variant size',
+  VARIANT_EXISTED: 'Variant existed'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
