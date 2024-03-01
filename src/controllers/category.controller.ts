@@ -4,7 +4,7 @@ import { resultTemplate } from '@/utils/result-template'
 import { NextFunction, Request, Response } from 'express'
 import prisma from '@/libs/prisma'
 import { deleteImage } from '@/services/s3.service'
-
+import { Category } from '@/neo4j/configDbNeo4j'
 export const getCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { child_category_id, parent_category_id }: IGetCategory = req.query
   try {
@@ -111,6 +111,7 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
         image: file.location
       }
     })
+    // await Category.create({})
     if (child_categories_id && child_categories_id.length > 0) {
       await prisma.category.updateMany({
         data: {
