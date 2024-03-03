@@ -25,7 +25,7 @@ interface ActedIn @relationshipProperties {
 ```
 mutation CreateMovieAndDirector {
     createMovies(input: [
-        {
+        {i
             title: "Forrest Gump"
             released: 1994
             director: {
