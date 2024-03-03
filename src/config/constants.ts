@@ -28,7 +28,8 @@ export const MESSAGE = {
   INVALID_PARAMS: 'Invalid params',
   CATEGORY_EXISTED: 'Category existed',
   INVALID_VARIANT_SIZE: 'Invalid variant size',
-  VARIANT_EXISTED: 'Variant existed'
+  VARIANT_EXISTED: 'Variant existed',
+  CATEGORY_HAS_CHILD: 'Category has child'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

@@ -4,7 +4,7 @@ import { resultTemplate } from '@/utils/result-template'
 import { NextFunction, Request, Response } from 'express'
 import prisma from '@/libs/prisma'
 import { deleteImage } from '@/services/s3.service'
-import { Category } from '@/neo4j/configDbNeo4j'
+import { session } from '@/neo4j/configDbNeo4j'
 export const getCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { child_category_id, parent_category_id }: IGetCategory = req.query
   try {
@@ -90,29 +90,49 @@ export const getRootCategory = async (req: Request, res: Response, next: NextFun
 }
 
 export const addCategory = async (req: Request, res: Response, next: NextFunction) => {
-  const { child_categories_id, name, parent_category_id }: ICreateCategory = req.body
+  const { child_categories_id, name }: ICreateCategory = req.body
+  const parent_category_id = req.body.parent_category_id ? parseInt(req.body.parent_category_id) : null
+
   const file = req.file as Express.MulterS3.File
   try {
     const checkExistedCategory = await prisma.category.findFirst({
       where: {
         name,
-        parent_category_id: parent_category_id ? parseInt(parent_category_id) : null
+        parent_category_id: parent_category_id
       }
     })
 
     if (checkExistedCategory) {
       throw new AppError('BAD_REQUEST', 'CATEGORY_EXISTED')
     }
-
     const category = await prisma.category.create({
       data: {
         name,
-        parent_category_id: parent_category_id ? parseInt(parent_category_id) : null,
+        parent_category_id: parent_category_id,
         image: file.location
       }
     })
-    // await Category.create({})
+    // const cate = await Category.create({
+    //   input: {
+    //     name: name,
+    //     id: category.id,
+    //     parent_category: { connect: { where: { node: { id: parent_category_id } } } }
+    //   }
+    // })
+    await session.executeWrite((tx) =>
+      tx.run(
+        'MERGE (m:Category {id: $id, name: $name}) WITH m MATCH (n:Category {id: $parent_category_id}) MERGE (m)-[:HAS_PARENT]->(n) RETURN m, n',
+        { id: category.id, name, parent_category_id }
+      )
+    )
     if (child_categories_id && child_categories_id.length > 0) {
+      await session.executeWrite((tx) =>
+        tx.run(
+          'MATCH (m:Category) WHERE m.id IN $child_categories_id MATCH (n: Category {id: $id}) MERGE (m) -[:HAS_PARENT]-> (n)',
+          { id: category.id, child_categories_id: child_categories_id.map((id) => parseInt(id)) }
+        )
+      )
+
       await prisma.category.updateMany({
         data: {
           parent_category_id: category.id
@@ -157,6 +177,21 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
       }
     })
 
+    // Nếu thay đổi parent_category_id thì cập nhật lại mối quan hệ
+    if (parent_category_id && parseInt(parent_category_id) !== category.parent_category_id) {
+      // Xoá quan hệ cũ
+      await session.executeWrite((tx) =>
+        tx.run('MATCH (m:Category {id: $id})-[r:HAS_PARENT]->() DELETE r', { id: parseInt(category_id) })
+      )
+      // Tạo quan hệ mới
+      await session.executeWrite((tx) =>
+        tx.run(
+          'MATCH (m:Category {id: $id}) MATCH (n:Category {id: $parent_category_id}) MERGE (m)-[:HAS_PARENT]->(n)',
+          { id: parseInt(category_id), parent_category_id: parseInt(parent_category_id) }
+        )
+      )
+    }
+
     if (child_categories_id && child_categories_id.length > 0) {
       // Delete old parent_category_id
       await prisma.category.updateMany({
@@ -167,6 +202,10 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
           parent_category_id: parseInt(category_id)
         }
       })
+
+      await session.executeWrite((tx) =>
+        tx.run('MATCH ()-[r:HAS_PARENT]->(m:Category {id: $id}) DELETE r', { id: parseInt(category_id) })
+      )
 
       // Add new old parent_category_id
       await prisma.category.updateMany({
@@ -179,6 +218,12 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
           }
         }
       })
+      await session.executeWrite((tx) =>
+        tx.run('MATCH (m:Category) WHERE m.id IN $child_categories_id MATCH (n:Category {id: $parent_category_id})', {
+          child_categories_id: child_categories_id.map((id) => parseInt(id)),
+          parent_category_id: parseInt(category_id)
+        })
+      )
     }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
@@ -190,11 +235,23 @@ export const deleteCategory = async (req: Request, res: Response, next: NextFunc
   try {
     const { category_id } = req.query as IDeleteCategory
 
+    // Nếu category có child category thì không thể xóa
+    const childCategory = await prisma.category.findFirst({
+      where: {
+        parent_category_id: parseInt(category_id)
+      }
+    })
+    if (childCategory) {
+      throw new AppError('BAD_REQUEST', 'CATEGORY_HAS_CHILD')
+    }
     const category = await prisma.category.delete({
       where: {
         id: parseInt(category_id)
       }
     })
+    await session.executeWrite((tx) =>
+      tx.run('MATCH (m:Category {id: $id}) DETACH DELETE m', { id: parseInt(category_id) })
+    )
     if (category && category?.image) {
       await deleteImage(category.image)
     }
