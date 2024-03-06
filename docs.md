@@ -90,4 +90,9 @@ mutation CreateActor {
     }
 }
 ```
+
 ngrok http --domain=a543c88b3dc3-424517857109114963.ngrok-free.app 8080
+
+deploybackend:
+ssh root@14.225.205.144
+f-cmF2pVqKt)
