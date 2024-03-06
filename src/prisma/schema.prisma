@@ -55,16 +55,16 @@ model Product {
   id                      Int                       @id @default(autoincrement())
   name                    String
   manufacturer            String?
-  pattern                 String?
-  style                   String?
-  material                String?
-  others                  Json?
   created_at              DateTime                  @default(now())
-  analyze_product_monthly Analyze_product_monthly[]
-  product_apply_voucher   Product_apply_voucher[]
-  category                Category                  @relation(fields: [category_id], references: [id])
-  variants                Variant[]
+  pattern                 String?
+  material                String?
   category_id             Int
+  others                  Json?
+  style                   String?
+  analyze_product_monthly Analyze_product_monthly[]
+  category                Category                  @relation(fields: [category_id], references: [id])
+  product_apply_voucher   Product_apply_voucher[]
+  variants                Variant[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -88,9 +88,9 @@ model Category {
   name                   String
   parent_category_id     Int?
   image                  String?
-  category_apply_voucher Category_apply_voucher[]
   parent_category        Category?                @relation("CategoryToCategory", fields: [parent_category_id], references: [id])
   child_categories       Category[]               @relation("CategoryToCategory")
+  category_apply_voucher Category_apply_voucher[]
   products               Product[]
 
   @@unique([name, parent_category_id])
@@ -121,8 +121,8 @@ model Variant_image {
   id         Int     @id @default(autoincrement())
   image      String
   model      String?
-  variant    Variant @relation(fields: [variant_id], references: [id])
   variant_id Int
+  variant    Variant @relation(fields: [variant_id], references: [id])
 
   @@index([variant_id, id])
 }
