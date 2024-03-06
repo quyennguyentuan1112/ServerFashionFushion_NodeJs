@@ -7,6 +7,7 @@ import ProductRoute from '@/routes/product.route'
 import logger from '@/libs/logger'
 import { appErrorHandler, errorHandler } from '@/config/errorHandler'
 import CategoryRoute from '@/routes/category.route'
+import { loggingRequest } from './config/loggingRequest'
 dotenv.config()
 
 const app = express()
@@ -15,6 +16,9 @@ const port = process.env.PORT_BACKEND || 8080
 app.use(cors())
 app.use(express.urlencoded({ extended: true }))
 app.use(express.json())
+
+app.use(loggingRequest)
+
 CategoryRoute(app)
 UserRoute(app)
 ProductRoute(app)
@@ -22,6 +26,9 @@ ProductRoute(app)
 app.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
   logger.info('Press CTRL-C to stop\n')
+})
+app.get('/', (req, res) => {
+  res.json('Hello World!')
 })
 
 app.use(appErrorHandler)

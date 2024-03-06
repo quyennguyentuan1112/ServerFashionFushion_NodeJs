@@ -5,6 +5,7 @@ import { NextFunction, Request, Response } from 'express'
 import prisma from '@/libs/prisma'
 import { deleteImage } from '@/services/s3.service'
 import { session } from '@/neo4j/configDbNeo4j'
+
 export const getCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { child_category_id, parent_category_id }: IGetCategory = req.query
   try {
@@ -149,6 +150,7 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
     next(error)
   }
 }
+
 export const updateCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { category_id, child_categories_id, parent_category_id, name }: IUpdateCategory = req.body
   const file = req.file as Express.MulterS3.File
