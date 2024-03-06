@@ -110,7 +110,7 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
       data: {
         name,
         parent_category_id: parent_category_id,
-        image: file.location
+        image: file && file.location ? file.location : null
       }
     })
     // const cate = await Category.create({
