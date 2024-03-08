@@ -43,3 +43,21 @@ export const getProductSchema = Type.Object({
 })
 
 export type IGetProduct = Static<typeof getProductSchema>
+
+export const searchProductByNameSchema = Type.Object({
+  search_string: nameSchema
+})
+
+export type ISearchProductByName = Static<typeof searchProductByNameSchema>
+
+export const filterProductSchema = Type.Object({
+  list_category_id: Type.Optional(Type.Array(Type.Integer())),
+  min_price: Type.Optional(Type.Number()),
+  max_price: Type.Optional(Type.Number()),
+  min_avg_rating: Type.Optional(Type.Integer()),
+  list_material: Type.Optional(Type.Array(nameSchema)),
+  list_color_id: Type.Optional(Type.Array(Type.Integer())),
+  list_pattern:  Type.Optional(Type.Array(nameSchema)),
+})
+
+export type IFilterProduct = Static<typeof filterProductSchema>

@@ -4,7 +4,7 @@ import prisma from '@/libs/prisma'
 import { RequestUser } from '@/types/express'
 import { parseJwt, validateJSONToken } from '@/utils/jwt'
 
-export const validateUser = async (req: Request, res: Response, next: NextFunction) => {
+export const validateAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (req.method === 'OPTIONS') {
       return next()
