@@ -29,7 +29,11 @@ export const MESSAGE = {
   CATEGORY_EXISTED: 'Category existed',
   INVALID_VARIANT_SIZE: 'Invalid variant size',
   VARIANT_EXISTED: 'Variant existed',
-  CATEGORY_HAS_CHILD: 'Category has child'
+  CATEGORY_HAS_CHILD: 'Category has child',
+  INVALID_STAFF_ROLE: 'Invalid staff role',
+  VARIANT_EXISTED: 'Variant existed',
+  PHONENUMBER_EXISTED: 'PhoneNumber existed',
+  NOT_ADMIN_ACCOUNT: 'Not admin account'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -43,6 +47,8 @@ export const ORDER_STATE = {
 }
 
 export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
+
+export const STAFF_ROLE = ['staff', 'admin']
 
 export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
 

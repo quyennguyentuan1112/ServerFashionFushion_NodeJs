@@ -1,10 +1,11 @@
 import { addColors } from 'winston'
 import { NextFunction, Request, Response } from 'express'
-import { ICreateProduct, ICreateVariant, IGetProduct } from '@/schema/product.schema'
+import { ICreateProduct, ICreateVariant, IGetProduct, ISearchProductByName, IFilterProduct } from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
+import { Type } from '@aws-sdk/client-s3'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -82,3 +83,71 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     next(error)
   }
 }
+
+
+
+export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
+  const { search_string } = req.body as ISearchProductByName;
+  try {
+    const variant = await prisma.variant.findMany({
+      where: {
+        product: {
+          name: {
+            contains: search_string,
+            mode: 'insensitive',
+          },
+        },
+      },
+      include: {
+        product: true,
+        variant_image: true,
+      },
+    });
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+// const filterProductAverageRating = async (min_rating : Number) => {
+//   const products_id = await prisma.review.groupBy({
+//      by: {
+
+//      }
+//   })
+// }
+
+export const filterProduct = async (req: Request, res: Response, next: NextFunction) => {
+  const { list_category_id, min_price, max_price, min_rating, list_material, list_color_id, list_pattern } : IFilterProduct = req.body
+  try {
+    const variant = await prisma.variant.findMany({
+      where: {
+        product: {
+          category_id: {
+            in: list_category_id || undefined
+          },
+          material: {
+            in: list_material || undefined
+          },
+          pattern: {
+            in: list_pattern || undefined
+          }
+        },
+        price_sale: {
+          lte: max_price,
+          gte: min_price,
+        },
+        color_id: {
+          in: list_color_id || undefined
+        }
+      }
+    });
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+
+
+
