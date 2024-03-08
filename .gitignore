@@ -6,3 +6,5 @@ Neo4j_Key.txt
 dist
 
 dataConstant.ts
+
+.env
