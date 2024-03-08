@@ -5,7 +5,7 @@ const router = express.Router()
 const UserRoute = (app: Express) => {
   router.post('/', createUser)
 
-  return app.use('/user')
+  return app.use('/user', router)
 }
 
 export default UserRoute
