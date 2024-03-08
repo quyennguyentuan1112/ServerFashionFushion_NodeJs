@@ -1,6 +1,12 @@
 import { addColors } from 'winston'
 import { NextFunction, Request, Response } from 'express'
-import { ICreateProduct, ICreateVariant, IGetProduct, ISearchProductByName, IFilterProduct } from '@/schema/product.schema'
+import {
+  ICreateProduct,
+  ICreateVariant,
+  IGetProduct,
+  ISearchProductByName,
+  IFilterProduct
+} from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
@@ -84,19 +90,17 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
   }
 }
 
-
-
 export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
-  const { search_string } = req.body as ISearchProductByName;
+  const { search_string } = req.body as ISearchProductByName
   try {
     const variant = await prisma.variant.findMany({
       where: {
         product: {
           name: {
             contains: search_string,
-            mode: 'insensitive',
-          },
-        },
+            mode: 'insensitive'
+          }
+        }
       },
       include: {
         color: true,
@@ -104,17 +108,17 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
           select: {
             id: true,
             name: true,
-            avg_rating: true,
+            avg_rating: true
           }
         },
         variant_image: {
           select: {
             id: true,
-            image: true,
+            image: true
           }
         }
       }
-    });
+    })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
     next(error)
@@ -122,7 +126,15 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
 }
 
 export const filterProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { list_category_id, min_price, max_price, min_avg_rating, list_material, list_color_id, list_pattern }: IFilterProduct = req.body
+  const {
+    list_category_id,
+    min_price,
+    max_price,
+    min_avg_rating,
+    list_material,
+    list_color_id,
+    list_pattern
+  }: IFilterProduct = req.body
   try {
     const variant = await prisma.variant.findMany({
       where: {
@@ -142,7 +154,7 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
         },
         price_sale: {
           lte: max_price,
-          gte: min_price,
+          gte: min_price
         },
         color_id: {
           in: list_color_id || undefined
@@ -154,23 +166,19 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
           select: {
             id: true,
             name: true,
-            avg_rating: true,
+            avg_rating: true
           }
         },
         variant_image: {
           select: {
             id: true,
-            image: true,
+            image: true
           }
         }
       }
-    });
+    })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
     next(error)
   }
 }
-
-
-
-
