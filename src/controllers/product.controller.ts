@@ -99,9 +99,21 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
         },
       },
       include: {
-        product: true,
-        variant_image: true,
-      },
+        color: true,
+        product: {
+          select: {
+            id: true,
+            name: true,
+            avg_rating: true,
+          }
+        },
+        variant_image: {
+          select: {
+            id: true,
+            image: true,
+          }
+        }
+      }
     });
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
@@ -109,16 +121,8 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
   }
 }
 
-// const filterProductAverageRating = async (min_rating : Number) => {
-//   const products_id = await prisma.review.groupBy({
-//      by: {
-
-//      }
-//   })
-// }
-
 export const filterProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { list_category_id, min_price, max_price, min_rating, list_material, list_color_id, list_pattern } : IFilterProduct = req.body
+  const { list_category_id, min_price, max_price, min_avg_rating, list_material, list_color_id, list_pattern }: IFilterProduct = req.body
   try {
     const variant = await prisma.variant.findMany({
       where: {
@@ -131,6 +135,9 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
           },
           pattern: {
             in: list_pattern || undefined
+          },
+          avg_rating: {
+            gte: min_avg_rating
           }
         },
         price_sale: {
@@ -139,6 +146,22 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
         },
         color_id: {
           in: list_color_id || undefined
+        }
+      },
+      include: {
+        color: true,
+        product: {
+          select: {
+            id: true,
+            name: true,
+            avg_rating: true,
+          }
+        },
+        variant_image: {
+          select: {
+            id: true,
+            image: true,
+          }
         }
       }
     });

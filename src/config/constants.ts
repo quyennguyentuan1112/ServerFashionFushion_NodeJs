@@ -31,9 +31,9 @@ export const MESSAGE = {
   VARIANT_EXISTED: 'Variant existed',
   CATEGORY_HAS_CHILD: 'Category has child',
   INVALID_STAFF_ROLE: 'Invalid staff role',
-  VARIANT_EXISTED: 'Variant existed',
   PHONENUMBER_EXISTED: 'PhoneNumber existed',
-  NOT_ADMIN_ACCOUNT: 'Not admin account'
+  NOT_ADMIN_ACCOUNT: 'Not admin account',
+  THIS_IS_NOT_YOURS: 'This is not yours'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

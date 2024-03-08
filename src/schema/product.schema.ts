@@ -54,7 +54,7 @@ export const filterProductSchema = Type.Object({
   list_category_id: Type.Optional(Type.Array(Type.Integer())),
   min_price: Type.Optional(Type.Number()),
   max_price: Type.Optional(Type.Number()),
-  min_rating: Type.Optional(Type.Integer()),
+  min_avg_rating: Type.Optional(Type.Integer()),
   list_material: Type.Optional(Type.Array(nameSchema)),
   list_color_id: Type.Optional(Type.Array(Type.Integer())),
   list_pattern:  Type.Optional(Type.Array(nameSchema)),
