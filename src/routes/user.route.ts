@@ -1,11 +1,11 @@
 import express, { Express } from 'express'
-import * as neo4jController from '../controllers/neo4j.controller'
+import { createUser } from '../controllers/user.controller'
 const router = express.Router()
 
 const UserRoute = (app: Express) => {
-  router.get('', neo4jController.testApi)
+  router.post('/', createUser)
 
-  return app.use('/user', router)
+  return app.use('/user')
 }
 
 export default UserRoute
