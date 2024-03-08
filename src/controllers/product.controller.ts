@@ -16,13 +16,13 @@ import { Type } from '@aws-sdk/client-s3'
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
   try {
-    await prisma.product.create({
+    const product = await prisma.product.create({
       data: {
         ...data
       }
     })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { product_id: product.id }))
   } catch (error: any) {
     next(error)
   }
