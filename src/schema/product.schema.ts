@@ -61,3 +61,18 @@ export const filterProductSchema = Type.Object({
 })
 
 export type IFilterProduct = Static<typeof filterProductSchema>
+
+export const getProductDetail = Type.Object({
+  product_id: nameSchema,
+  star: Type.Optional(numberSchema)
+})
+
+export type IGetProductDetail = Static<typeof getProductDetail>
+
+export const getAllProduct = Type.Object({
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema)
+})
+export type IGetAllProduct = Static<typeof getAllProduct>  
+
+

@@ -5,7 +5,9 @@ import {
   ICreateVariant,
   IGetProduct,
   ISearchProductByName,
-  IFilterProduct
+  IFilterProduct,
+  IGetProductDetail,
+  IGetAllProduct
 } from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
@@ -182,3 +184,79 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
     next(error)
   }
 }
+
+export const getProductDetailData = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id } = req.query as IGetProductDetail
+  try {
+    const productData = await prisma.product.findFirst({
+      where: {
+        id: parseInt(product_id)
+      },
+      include: {
+        variants: {
+          include: {
+            color: true,
+            variant_image: {
+              select: {
+                id: true,
+                image: true,
+              }
+            }
+          }
+        }
+      }
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { productData }))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getProductDetailReview = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id, star } = req.query as IGetProductDetail
+
+  try {
+    const productReview = await prisma.review.findMany({
+      where: {
+        order_detail: {
+          variant: {
+            product_id: parseInt(product_id)
+          }
+        },
+        rating: star ? parseInt(star) : undefined
+      },
+      orderBy: [
+        {
+          created_at: 'desc',
+        },
+        {
+          rating: 'desc',
+        },
+      ],
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true,
+          }
+        }
+      }
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productReview))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getAllProduct = async (req: Request, res: Response, next: NextFunction) => {
+  const { page, limit }: IGetAllProduct = req.query
+  try {
+    const products = await prisma.product.findMany({
+      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
+      take: limit ? parseInt(limit) : 10,
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
+  } catch (error : any) {
+    next(error)
+  }
+};
