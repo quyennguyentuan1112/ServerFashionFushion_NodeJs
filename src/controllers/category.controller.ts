@@ -39,12 +39,12 @@ export const getCategory = async (req: Request, res: Response, next: NextFunctio
           id: true,
           name: true,
           image: true,
-          parent_category: {
+          child_categories: {
             select: {
               id: true,
               name: true,
               image: true,
-              parent_category: {
+              child_categories: {
                 select: {
                   id: true,
                   name: true,
@@ -53,6 +53,9 @@ export const getCategory = async (req: Request, res: Response, next: NextFunctio
               }
             }
           }
+        },
+        where: {
+          parent_category_id: null
         }
       })
       return res.json(resultTemplate('SUCCESS', 'SUCCESS', category))

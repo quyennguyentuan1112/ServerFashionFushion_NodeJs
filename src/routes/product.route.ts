@@ -2,7 +2,16 @@ import { uploadImage } from './../services/s3.service'
 import express, { Express, query } from 'express'
 import * as productController from '@/controllers/product.controller'
 import validate from '@/middlewares/validate.middleware'
-import { createProductSchema, createVariantSchema, getProductSchema, searchProductByNameSchema, filterProductSchema, getProductDetail, getAllProduct, getProductNew } from '@/schema/product.schema'
+import {
+  createProductSchema,
+  createVariantSchema,
+  getProductSchema,
+  searchProductByNameSchema,
+  filterProductSchema,
+  getProductDetail,
+  getAllProduct,
+  getProductNew
+} from '@/schema/product.schema'
 const router = express.Router()
 
 const ProductRoute = (app: Express) => {
@@ -14,13 +23,16 @@ const ProductRoute = (app: Express) => {
     productController.createVariant
   )
   router.get('/', validate({ schema: getProductSchema, part: 'body' }), productController.getProducts)
-  router.post('/search-by-name', validate({ schema: searchProductByNameSchema, part: 'body' }), productController.searchProductByName)
-  router.post('/filter', validate({ schema: filterProductSchema, part: 'body'}), productController.filterProduct)
-  router.get('/detail', validate({schema: getProductDetail, part: 'query'}), productController.getProductDetailData)
-  router.get('/detail-reviews', validate({schema: getProductDetail, part: 'query'}), productController.getProductDetailReview)
-  router.get('/all', validate({ schema: getAllProduct, part: 'query'}), productController.getAllProduct)
+  router.post(
+    '/name',
+    validate({ schema: searchProductByNameSchema, part: 'body' }),
+    productController.searchProductByName
+  )
+  router.post('/filter', validate({ schema: filterProductSchema, part: 'body' }), productController.filterProduct)
+  router.get('/detail', validate({ schema: getProductDetail, part: 'query' }), productController.getProductDetailData)
+  router.get('/review', validate({ schema: getProductDetail, part: 'query' }), productController.getProductDetailReview)
+  router.get('/all', validate({ schema: getAllProduct, part: 'query' }), productController.getAllProduct)
   router.get('/new', validate({schema: getProductNew, part:'query'}), productController.getProductNew)
-
   return app.use('/product', router)
 }
 
