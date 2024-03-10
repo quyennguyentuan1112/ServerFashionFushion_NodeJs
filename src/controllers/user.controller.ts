@@ -28,7 +28,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
     if (existingPhoneNumber) {
       throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
     }
-    await prisma.user.create({
+    const newUser = await prisma.user.create({
       data: {
         name: name || null,
         email: email,
@@ -37,7 +37,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       }
     })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newUser))
   } catch (error: any) {
     next(error)
   }
@@ -125,7 +125,7 @@ export const createRecipientInformation = async (req: Request, res: Response, ne
   const recipientInfo: userSchema.ICreateRecipientInformation = req.body
   const user = req.user
   try {
-    if (!user) throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
+    // if (!user) throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
 
     const recipientExist = await prisma.recipient_information.findFirst({
       where: {
@@ -138,11 +138,25 @@ export const createRecipientInformation = async (req: Request, res: Response, ne
         name: recipientInfo.name,
         phone_number: recipientInfo.phone_number,
         address: recipientInfo.address,
-        user_id: user.id,
+        user_id: user?.id,
         default_recipient: defaultRecipient
       }
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getRecipientOfUser = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user
+  try {
+    const recipient = await prisma.recipient_information.findMany({
+      where: {
+        user_id: user?.id
+      },
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', recipient))
   } catch (error: any) {
     next(error)
   }
@@ -155,7 +169,7 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
     const recipientInfo = await prisma.recipient_information.findFirst({
       where: {
         user_id: user?.id,
-        id: newInfomation.id
+        id: newInfomation.id_recipient
       }
     })
 
@@ -163,10 +177,11 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
       throw new AppError('BAD_REQUEST', 'THIS_IS_NOT_YOURS')
     }
 
-    if (newInfomation.default_recipient && user) {
+    if (newInfomation.default_recipient) {
       await prisma.recipient_information.updateMany({
         where: {
-          user_id: user?.id
+          user_id: user?.id,
+          default_recipient: true,
         },
         data: {
           default_recipient: false
@@ -175,13 +190,13 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
     }
     const result = await prisma.recipient_information.update({
       where: {
-        id: newInfomation.id
+        id: newInfomation.id_recipient
       },
       data: {
-        name: recipientInfo.name,
-        phone_number: recipientInfo.phone_number,
-        address: recipientInfo.address,
-        default_recipient: recipientInfo.default_recipient
+        name: newInfomation.name,
+        phone_number: newInfomation.phone_number,
+        address: newInfomation.address,
+        default_recipient: newInfomation.default_recipient
       }
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
@@ -191,13 +206,13 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
 }
 
 export const removeRecipientInformation = async (req: Request, res: Response, next: NextFunction) => {
-  const { id } = req.query as userSchema.IRemoveRecipientInformation
+  const { id_recipient } = req.query as userSchema.IRemoveRecipientInformation
   const user = req.user
   try {
     const recipientInfo = await prisma.recipient_information.findFirst({
       where: {
         user_id: user?.id,
-        id: parseInt(id)
+        id: parseInt(id_recipient)
       }
     })
     if (!recipientInfo) {
@@ -205,7 +220,7 @@ export const removeRecipientInformation = async (req: Request, res: Response, ne
     }
     await prisma.recipient_information.delete({
       where: {
-        id: parseInt(id)
+        id: parseInt(id_recipient)
       }
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
