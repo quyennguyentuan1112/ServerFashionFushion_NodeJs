@@ -7,13 +7,15 @@ import {
   ISearchProductByName,
   IFilterProduct,
   IGetProductDetail,
-  IGetAllProduct
+  IGetAllProduct,
+  IGetProductNew
 } from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { Type } from '@aws-sdk/client-s3'
+import { User } from '@prisma/client'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -260,3 +262,36 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
     next(error)
   }
 };
+
+export const getProductNew = async (req: Request, res: Response, next: NextFunction) => {
+  const {limit} = req.query as IGetProductNew
+  try {
+    const products = await prisma.product.findMany({
+      take: limit ? (parseInt(limit)) : 6,
+      orderBy: {
+        created_at: "desc"
+      },
+      select: {
+        id: true,
+        name: true,
+        variants: {
+          take: 1,
+          select: {
+            id: true,
+            price_sale: true,
+            price_export: true,
+            variant_image: {
+              select: {
+                id: true,
+                image: true,
+              }
+            }
+          }
+        }
+      }
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
+  } catch (error : any) {
+   next(error) 
+  } 
+}

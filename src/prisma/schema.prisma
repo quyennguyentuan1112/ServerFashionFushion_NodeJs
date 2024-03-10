@@ -18,7 +18,6 @@ model Staff {
   last_login_at      DateTime?
   registry_at        DateTime  @default(now())
   role               String
-  orders             Order[]
 
   @@index([id, name, email, phone_number])
 }
@@ -162,7 +161,6 @@ model Order {
   created_at               DateTime              @default(now())
   updated_at               DateTime?
   transaction_at           DateTime?
-  staff_id                 Int
   recipient_information_id Int
   shipping_method_id       Int
   payment_method_id        Int
@@ -170,11 +168,10 @@ model Order {
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
-  staff                    Staff                 @relation(fields: [staff_id], references: [id])
   vouder                   Voucher               @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
-  @@index([recipient_information_id, staff_id, created_at(sort: Desc)])
+  @@index([recipient_information_id, created_at(sort: Desc)])
 }
 
 model Order_detail {

@@ -43,7 +43,7 @@ export const createRecipientInformation = Type.Object({
 export type ICreateRecipientInformation = Static<typeof createRecipientInformation>
 
 export const updateRecipientInformation = Type.Object({
-    id: Type.Integer(),
+    id_recipient: Type.Integer(),
     name: nameSchema,
     address: addressSchema,
     phone_number: phoneNumberSchema,
@@ -53,7 +53,7 @@ export const updateRecipientInformation = Type.Object({
 export type IUpdateRecipientInformation = Static<typeof updateRecipientInformation>
 
 export const removeRecipientInformation = Type.Object({
-    id: Type.String()
+    id_recipient: Type.String(),
 });
 
 export type IRemoveRecipientInformation = Static<typeof removeRecipientInformation>

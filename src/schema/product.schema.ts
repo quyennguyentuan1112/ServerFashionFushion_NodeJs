@@ -75,4 +75,9 @@ export const getAllProduct = Type.Object({
 })
 export type IGetAllProduct = Static<typeof getAllProduct>  
 
+export const getProductNew = Type.Object({
+  limit: Type.Optional(numberSchema)
+})
+export type IGetProductNew = Static<typeof getProductNew>
+
 
