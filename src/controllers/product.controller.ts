@@ -295,3 +295,12 @@ export const getProductNew = async (req: Request, res: Response, next: NextFunct
     next(error)
   }
 }
+
+export const getColor = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const colors = await prisma.color.findMany()
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', colors))
+  } catch (error : any) {
+    next(error)
+  }
+}
