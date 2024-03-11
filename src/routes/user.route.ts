@@ -17,27 +17,33 @@ const UserRoute = (app: Express) => {
     validate({ schema: userSchema.createStaffSchema, part: 'body' }),
     userController.createStaff
   )
+  router.post(
+    '/create-staff',
+    validateAdmin,
+    validate({ schema: userSchema.createStaffSchema, part: 'body' }),
+    userController.createStaff
+  )
   router.post('/login', validate({ schema: userSchema.userLogin, part: 'body' }), userController.userLogin)
   router.post('/login-staff', validate({ schema: userSchema.staffLogin, part: 'body' }), userController.staffLogin)
   router.post(
-    '/create-recipient',
+    '/recipient',
     validateUser,
     validate({ schema: userSchema.createRecipientInformation, part: 'body' }),
     userController.createRecipientInformation
   )
-  router.post(
-    '/update-recipient',
+  router.patch(
+    '/recipient',
     validateUser,
     validate({ schema: userSchema.updateRecipientInformation, part: 'body' }),
     userController.updateRecipientInformation
   )
   router.delete(
-    '/remove-recipient',
+    '/recipient',
     validateUser,
     validate({ schema: userSchema.removeRecipientInformation, part: 'query' }),
     userController.removeRecipientInformation
   )
-  router.get('/get-recipient', validateUser, userController.getRecipientOfUser)
+  router.get('/recipient', validateUser, userController.getRecipientOfUser)
 
   return app.use('/user', router)
 }

@@ -125,7 +125,7 @@ export const createRecipientInformation = async (req: Request, res: Response, ne
   const recipientInfo: userSchema.ICreateRecipientInformation = req.body
   const user = req.user
   try {
-    // if (!user) throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
+    if (!user) throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
 
     const recipientExist = await prisma.recipient_information.findFirst({
       where: {

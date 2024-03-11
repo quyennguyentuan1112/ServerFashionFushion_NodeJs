@@ -46,7 +46,7 @@ model Recipient_information {
   user_id           Int
   default_recipient Boolean @default(false)
   orders            Order[]
-  user              User?   @relation(fields: [user_id], references: [id])
+  user              User    @relation(fields: [user_id], references: [id])
 
   @@index([id, name, user_id, phone_number])
 }
@@ -55,12 +55,12 @@ model Product {
   id                      Int                       @id @default(autoincrement())
   name                    String
   manufacturer            String?
-  created_at              DateTime                  @default(now())
   pattern                 String?
-  material                String?
-  category_id             Int
-  others                  Json?
   style                   String?
+  material                String?
+  others                  Json?
+  created_at              DateTime                  @default(now())
+  category_id             Int
   avg_rating              Float                     @default(0)
   analyze_product_monthly Analyze_product_monthly[]
   category                Category                  @relation(fields: [category_id], references: [id])
@@ -175,14 +175,14 @@ model Order {
 }
 
 model Order_detail {
-  id         Int     @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   quantity   Int
   price      Int
   variant_id Int
   order_id   Int
-  order      Order   @relation(fields: [order_id], references: [id])
-  variant    Variant @relation(fields: [variant_id], references: [id])
-  review     Review?
+  order      Order    @relation(fields: [order_id], references: [id])
+  variant    Variant  @relation(fields: [variant_id], references: [id])
+  review     Review[]
 }
 
 model Review {
@@ -192,7 +192,7 @@ model Review {
   content         String?
   created_at      DateTime     @default(now())
   user_id         Int
-  order_detail_id Int          @unique
+  order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
 }
