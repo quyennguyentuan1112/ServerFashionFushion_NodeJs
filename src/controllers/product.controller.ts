@@ -201,7 +201,7 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
             variant_image: {
               select: {
                 id: true,
-                image: true,
+                image: true
               }
             }
           }
@@ -229,17 +229,17 @@ export const getProductDetailReview = async (req: Request, res: Response, next: 
       },
       orderBy: [
         {
-          created_at: 'desc',
+          created_at: 'desc'
         },
         {
-          rating: 'desc',
-        },
+          rating: 'desc'
+        }
       ],
       include: {
         user: {
           select: {
             name: true,
-            email: true,
+            email: true
           }
         }
       }
@@ -255,21 +255,21 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
   try {
     const products = await prisma.product.findMany({
       skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
-      take: limit ? parseInt(limit) : 10,
+      take: limit ? parseInt(limit) : 10
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
-  } catch (error : any) {
+  } catch (error: any) {
     next(error)
   }
-};
+}
 
 export const getProductNew = async (req: Request, res: Response, next: NextFunction) => {
-  const {limit} = req.query as IGetProductNew
+  const { limit } = req.query as IGetProductNew
   try {
     const products = await prisma.product.findMany({
-      take: limit ? (parseInt(limit)) : 6,
+      take: limit ? parseInt(limit) : 6,
       orderBy: {
-        created_at: "desc"
+        created_at: 'desc'
       },
       select: {
         id: true,
@@ -283,7 +283,7 @@ export const getProductNew = async (req: Request, res: Response, next: NextFunct
             variant_image: {
               select: {
                 id: true,
-                image: true,
+                image: true
               }
             }
           }
@@ -291,7 +291,7 @@ export const getProductNew = async (req: Request, res: Response, next: NextFunct
       }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
-  } catch (error : any) {
-   next(error) 
-  } 
+  } catch (error: any) {
+    next(error)
+  }
 }

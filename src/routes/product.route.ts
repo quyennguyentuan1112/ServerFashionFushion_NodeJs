@@ -32,7 +32,7 @@ const ProductRoute = (app: Express) => {
   router.get('/detail', validate({ schema: getProductDetail, part: 'query' }), productController.getProductDetailData)
   router.get('/review', validate({ schema: getProductDetail, part: 'query' }), productController.getProductDetailReview)
   router.get('/all', validate({ schema: getAllProduct, part: 'query' }), productController.getAllProduct)
-  router.get('/new', validate({schema: getProductNew, part:'query'}), productController.getProductNew)
+  router.get('/new', validate({ schema: getProductNew, part: 'query' }), productController.getProductNew)
   return app.use('/product', router)
 }
 
