@@ -154,7 +154,7 @@ export const getRecipientOfUser = async (req: Request, res: Response, next: Next
     const recipient = await prisma.recipient_information.findMany({
       where: {
         user_id: user?.id
-      },
+      }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', recipient))
   } catch (error: any) {
@@ -181,7 +181,7 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
       await prisma.recipient_information.updateMany({
         where: {
           user_id: user?.id,
-          default_recipient: true,
+          default_recipient: true
         },
         data: {
           default_recipient: false

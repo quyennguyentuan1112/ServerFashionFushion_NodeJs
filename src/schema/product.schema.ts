@@ -57,7 +57,7 @@ export const filterProductSchema = Type.Object({
   min_avg_rating: Type.Optional(Type.Integer()),
   list_material: Type.Optional(Type.Array(nameSchema)),
   list_color_id: Type.Optional(Type.Array(Type.Integer())),
-  list_pattern:  Type.Optional(Type.Array(nameSchema)),
+  list_pattern: Type.Optional(Type.Array(nameSchema))
 })
 
 export type IFilterProduct = Static<typeof filterProductSchema>
@@ -73,11 +73,9 @@ export const getAllProduct = Type.Object({
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
-export type IGetAllProduct = Static<typeof getAllProduct>  
+export type IGetAllProduct = Static<typeof getAllProduct>
 
 export const getProductNew = Type.Object({
   limit: Type.Optional(numberSchema)
 })
 export type IGetProductNew = Static<typeof getProductNew>
-
-
