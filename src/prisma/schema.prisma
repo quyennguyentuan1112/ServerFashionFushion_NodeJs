@@ -188,8 +188,8 @@ model Order_detail {
 model Review {
   id              Int          @id @default(autoincrement())
   rating          Int
-  image           String
-  content         String
+  image           String?
+  content         String?
   created_at      DateTime     @default(now())
   user_id         Int
   order_detail_id Int
