@@ -45,9 +45,6 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
 export const createStaff = async (req: Request, res: Response, next: NextFunction) => {
   const { name, email, password, phone_number, role }: userSchema.ICreateStaff = req.body
-  if (req.admin?.role != 'admin') {
-    throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
-  }
   try {
     if (role && STAFF_ROLE.includes(role) === false) {
       throw new AppError('BAD_REQUEST', 'INVALID_STAFF_ROLE')
