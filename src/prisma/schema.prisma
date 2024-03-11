@@ -175,14 +175,14 @@ model Order {
 }
 
 model Order_detail {
-  id         Int      @id @default(autoincrement())
+  id         Int     @id @default(autoincrement())
   quantity   Int
   price      Int
   variant_id Int
   order_id   Int
-  order      Order    @relation(fields: [order_id], references: [id])
-  variant    Variant  @relation(fields: [variant_id], references: [id])
-  review     Review[]
+  order      Order   @relation(fields: [order_id], references: [id])
+  variant    Variant @relation(fields: [variant_id], references: [id])
+  review     Review?
 }
 
 model Review {
@@ -192,7 +192,7 @@ model Review {
   content         String?
   created_at      DateTime     @default(now())
   user_id         Int
-  order_detail_id Int
+  order_detail_id Int          @unique
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
 }
