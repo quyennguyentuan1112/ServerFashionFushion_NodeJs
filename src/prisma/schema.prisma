@@ -18,7 +18,8 @@ model Staff {
   last_login_at      DateTime?
   registry_at        DateTime  @default(now())
   role               String
-  orders             Order[]
+
+  @@index([id, name, email, phone_number])
 }
 
 model User {
@@ -33,29 +34,41 @@ model User {
   registry_at        DateTime                @default(now())
   recipients         Recipient_information[]
   review             Review[]
+  user_own_voucher   User_own_voucher[]
+
+  @@index([id, name, email, phone_number])
 }
 
 model Recipient_information {
-  id           Int     @id @default(autoincrement())
-  name         String
-  address      String
-  phone_number String
-  user_id      Int?
-  orders       Order[]
-  user         User?   @relation(fields: [user_id], references: [id])
+  id                Int     @id @default(autoincrement())
+  name              String
+  address           String
+  phone_number      String
+  user_id           Int
+  default_recipient Boolean @default(false)
+  orders            Order[]
+  user              User    @relation(fields: [user_id], references: [id])
+
+  @@index([id, name, user_id, phone_number])
 }
 
 model Product {
   id                      Int                       @id @default(autoincrement())
   name                    String
-  manufacturer            String
+  manufacturer            String?
+  pattern                 String?
+  style                   String?
+  material                String?
+  others                  Json?
   created_at              DateTime                  @default(now())
-  pattern                 String[]
-  material                String[]
+  category_id             Int
+  avg_rating              Float                     @default(0)
   analyze_product_monthly Analyze_product_monthly[]
-  Product_apply_voucher   Product_apply_voucher[]
-  product_has_category    Product_has_category[]
-  variant                 Variant[]
+  category                Category                  @relation(fields: [category_id], references: [id])
+  product_apply_voucher   Product_apply_voucher[]
+  variants                Variant[]
+
+  @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
 
 model Voucher {
@@ -65,38 +78,46 @@ model Voucher {
   started_at             DateTime
   expired_at             DateTime
   quantity               Int
-  condition              Json
+  max_price              Int
+  min_price_apply        Int
+  percent_discount       Int
   category_apply_voucher Category_apply_voucher[]
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
   variant_apply_voucher  Variant_apply_voucher[]
+  user_own_voucher       User_own_voucher[]
+}
+
+model User_own_voucher {
+  id         Int     @id @default(autoincrement())
+  status    Boolean @default(false)
+  user_id    Int
+  voucher_id Int
+  user       User    @relation(fields: [user_id], references: [id])
+  voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
 
 model Category {
-  id                     Int                         @id @default(autoincrement())
-  name                   String                      @unique
+  id                     Int                      @id @default(autoincrement())
+  name                   String
+  parent_category_id     Int?
+  image                  String?
+  parent_category        Category?                @relation("CategoryToCategory", fields: [parent_category_id], references: [id])
+  child_categories       Category[]               @relation("CategoryToCategory")
   category_apply_voucher Category_apply_voucher[]
-  parent_category        Category_belongs_category[] @relation("child_category")
-  child_category         Category_belongs_category[] @relation("parent_category")
-  product_has_category   Product_has_category[]
-}
+  products               Product[]
 
-model Category_belongs_category {
-  id                 Int      @id @default(autoincrement())
-  child_category_id  Int
-  parent_category_id Int
-  child_category     Category @relation("child_category", fields: [child_category_id], references: [id])
-  parent_category    Category @relation("parent_category", fields: [parent_category_id], references: [id])
+  @@unique([name, parent_category_id])
+  @@index([id, parent_category_id, name])
 }
 
 model Variant {
   id                    Int                     @id @default(autoincrement())
-  image                 String[]
   size                  String?
-  price_import          Int
+  price_import          Int?
   price_sale            Int?
   price_export          Int?
-  remain_quantity       Int
+  remain_quantity       Int?
   updated_at            DateTime?
   product_id            Int
   color_id              Int
@@ -104,13 +125,29 @@ model Variant {
   color                 Color                   @relation(fields: [color_id], references: [id])
   product               Product                 @relation(fields: [product_id], references: [id])
   variant_apply_voucher Variant_apply_voucher[]
+  variant_image         Variant_image[]
+
+  @@unique([size, color_id, product_id])
+  @@index([id, product_id, color_id, price_sale, price_export, price_import, remain_quantity])
+}
+
+model Variant_image {
+  id         Int     @id @default(autoincrement())
+  image      String
+  model      String?
+  variant_id Int
+  variant    Variant @relation(fields: [variant_id], references: [id])
+
+  @@index([variant_id, id])
 }
 
 model Color {
   id         Int       @id @default(autoincrement())
-  name       String
-  color_code String
+  name       String    @unique
+  color_code String    @unique
   variant    Variant[]
+
+  @@index([id, name])
 }
 
 model Shipping_method {
@@ -135,7 +172,6 @@ model Order {
   created_at               DateTime              @default(now())
   updated_at               DateTime?
   transaction_at           DateTime?
-  staff_id                 Int
   recipient_information_id Int
   shipping_method_id       Int
   payment_method_id        Int
@@ -143,11 +179,10 @@ model Order {
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
-  staff                    Staff                 @relation(fields: [staff_id], references: [id])
   vouder                   Voucher               @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
-  @@index([recipient_information_id, staff_id, created_at(sort: Desc)])
+  @@index([recipient_information_id, created_at(sort: Desc)])
 }
 
 model Order_detail {
@@ -158,27 +193,19 @@ model Order_detail {
   order_id   Int
   order      Order    @relation(fields: [order_id], references: [id])
   variant    Variant  @relation(fields: [variant_id], references: [id])
-  Review     Review[]
+  review     Review[]
 }
 
 model Review {
   id              Int          @id @default(autoincrement())
   rating          Int
-  image           String
-  content         String
+  image           String?
+  content         String?
   created_at      DateTime     @default(now())
   user_id         Int
   order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
-}
-
-model Product_has_category {
-  id          Int      @id @default(autoincrement())
-  category_id Int
-  product_id  Int
-  category    Category @relation(fields: [category_id], references: [id])
-  product     Product  @relation(fields: [product_id], references: [id])
 }
 
 model Category_apply_voucher {

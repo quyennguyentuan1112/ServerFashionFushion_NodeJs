@@ -23,7 +23,18 @@ export const MESSAGE = {
   INCORRECT_TOKEN: 'Incorrect token',
   EXPIRED_TOKEN: 'Expired token',
   ACCOUNT_NOT_FOUND: 'Account not found',
-  ACCOUNT_NOT_ACTIVE: 'Account not active'
+  ACCOUNT_NOT_ACTIVE: 'Account not active',
+  FILE_TYPE_NOT_ALLOWED: 'File type not allowed',
+  INVALID_PARAMS: 'Invalid params',
+  CATEGORY_EXISTED: 'Category existed',
+  INVALID_VARIANT_SIZE: 'Invalid variant size',
+  VARIANT_EXISTED: 'Variant existed',
+  CATEGORY_HAS_CHILD: 'Category has child',
+  INVALID_STAFF_ROLE: 'Invalid staff role',
+  PHONE_NUMBER_EXISTED: 'Phone number existed',
+  NOT_ADMIN_ACCOUNT: 'Not admin account',
+  THIS_IS_NOT_YOURS: 'This is not yours',
+  PRODUCT_NOT_EXISTED: 'Product not existed'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -35,3 +46,11 @@ export const ORDER_STATE = {
   DONE: 'DONE',
   CANCEL: 'CANCEL'
 }
+
+export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
+
+export const STAFF_ROLE = ['staff', 'admin']
+
+export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
+
+export const PRODUCT_MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']

@@ -2,6 +2,7 @@ const typeDefs = `
     type User {
         id: ID @unique
         phone_number: String @unique
+        email: String
         product_bought: [Product!]! @relationship(type: "BOUGHT", properties: "ProductBought",  direction: OUT)
         wish_list: [Product!]! @relationship(type: "ADD_TO_WISH_LIST", properties: "ProductWishList", direction: OUT)
         product_viewed: [Product!]! @relationship(type: "VIEWED", properties: "ProductViewd", direction: OUT)
@@ -10,21 +11,26 @@ const typeDefs = `
 
     type Product {
         id: ID @unique
+        name: String!
+        pattern: String!
+        style: String!
         category: [Category!]! @relationship(type: "IS_IN", direction: OUT)
     }
 
     type Category{
       id: ID @unique
+      name: String!
+      parent_category: Category @relationship(type: "HAS_PARENT", direction: OUT)
     }
 
     interface ProductBought @relationshipProperties {
-        variant_id: Int!
         bought_at: Date!
+        quantity: Int!
     }
 
     interface ProductViewd @relationshipProperties {
         viewed_at: Date!
-
+        count: Int!
     }
 
     interface ProductWishList @relationshipProperties {
@@ -35,6 +41,7 @@ const typeDefs = `
     interface ProductInCart @relationshipProperties {
         add_at: Date!
         variant_id: Int!
+        color_id: Int!
         quantity: Int!
     }
   `

@@ -3,11 +3,20 @@ import { nameSchema, numberSchema } from './common.schema'
 
 export const createCategorySchema = Type.Object({
   name: nameSchema,
-  parentsCategoryId: Type.Optional(Type.Array(Type.Number())),
-  childsCategoryId: Type.Optional(Type.Array(Type.Number()))
+  parent_category_id: Type.Optional(numberSchema),
+  child_categories_id: Type.Optional(Type.Array(numberSchema))
 })
 
 export type ICreateCategory = Static<typeof createCategorySchema>
+
+export const updateCategorySchema = Type.Object({
+  name: Type.Optional(nameSchema),
+  category_id: numberSchema,
+  parent_category_id: Type.Optional(numberSchema),
+  child_categories_id: Type.Optional(Type.Array(numberSchema))
+})
+
+export type IUpdateCategory = Static<typeof updateCategorySchema>
 
 export const getCategorySchema = Type.Object({
   parent_category_id: Type.Optional(numberSchema),
@@ -15,3 +24,9 @@ export const getCategorySchema = Type.Object({
 })
 
 export type IGetCategory = Static<typeof getCategorySchema>
+
+export const deleteCategorySchema = Type.Object({
+  category_id: numberSchema
+})
+
+export type IDeleteCategory = Static<typeof deleteCategorySchema>

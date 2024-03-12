@@ -3,5 +3,8 @@ node_modules/
 
 Neo4j_Key.txt
 
-node_modules/
-dist/
+dist
+
+dataConstant.ts
+
+.env
