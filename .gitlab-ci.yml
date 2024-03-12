@@ -8,4 +8,7 @@ stages:
 deploy:
   stage: deploy
   script:
-    - ssh -i $ID_RSA -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_IP "cd fashion-fushion-nodejs && npm install && npm run prisma:migrate && npm run build && pm2 restart 0"
+    - ssh root@14.225.205.144
+    - p2KIczOdA4CP
+    - y
+    - cd fashion-fushion-nodejs && npm install && npm run prisma:migrate && npm run build && pm2 restart 0
