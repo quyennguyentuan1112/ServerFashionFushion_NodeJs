@@ -66,6 +66,30 @@ export const createVariantSchema = Type.Object({
 
 export type ICreateVariant = Static<typeof createVariantSchema>
 
+export const updateVariantSchema = Type.Object({
+  id: Type.Number({ minimum: 1 }),
+  size: Type.Optional(Type.String()),
+  price_import: Type.Optional(Type.Number({ minimum: 1 })),
+  price_export: Type.Optional(Type.Number({ minimum: 1 })),
+  price_sale: Type.Optional(Type.Number({ minimum: 1 })),
+  remain_quantity: Type.Optional(Type.Number({ minimum: 0 })),
+  color_id: Type.Optional(Type.Number({ minimum: 1 })),
+  product_id: Type.Optional(Type.Number({ minimum: 1 }))
+})
+
+export type IUpdateVariant = Static<typeof updateVariantSchema>
+
+export const createVariantImageSchema = Type.Object({
+  id: numberSchema
+})
+export type ICreateVariantImage = Static<typeof createVariantImageSchema>
+
+export const deleteVariantImageSchema = Type.Object({
+  id: numberSchema
+})
+
+export type IDeleteVariantImage = Static<typeof deleteVariantImageSchema>
+
 export const getProductSchema = Type.Object({
   product_id: Type.Optional(numberSchema),
   category_id: Type.Optional(numberSchema),

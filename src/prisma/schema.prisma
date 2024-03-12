@@ -84,15 +84,15 @@ model Voucher {
   category_apply_voucher Category_apply_voucher[]
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
-  variant_apply_voucher  Variant_apply_voucher[]
   user_own_voucher       User_own_voucher[]
+  variant_apply_voucher  Variant_apply_voucher[]
 }
 
 model User_own_voucher {
   id         Int     @id @default(autoincrement())
-  status    Boolean @default(false)
   user_id    Int
   voucher_id Int
+  status     Boolean @default(false)
   user       User    @relation(fields: [user_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
