@@ -31,7 +31,7 @@ export const MESSAGE = {
   VARIANT_EXISTED: 'Variant existed',
   CATEGORY_HAS_CHILD: 'Category has child',
   INVALID_STAFF_ROLE: 'Invalid staff role',
-  PHONENUMBER_EXISTED: 'PhoneNumber existed',
+  PHONE_NUMBER_EXISTED: 'Phone number existed',
   NOT_ADMIN_ACCOUNT: 'Not admin account',
   THIS_IS_NOT_YOURS: 'This is not yours'
 } as const

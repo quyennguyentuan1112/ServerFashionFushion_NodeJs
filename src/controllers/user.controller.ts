@@ -6,7 +6,6 @@ import * as userSchema from '@/schema/user.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
-import { Boolean } from '@sinclair/typebox'
 
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
   const { name, email, password, phone_number }: userSchema.ICreateUser = req.body
@@ -19,6 +18,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
     })
     if (existingEmail) {
       throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
+      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
     }
     const existingPhoneNumber = await prisma.user.findFirst({
       where: {
@@ -26,7 +26,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       }
     })
     if (existingPhoneNumber) {
-      throw new AppError('BAD_REQUEST', 'PHONENUMBER_EXISTED')
+      throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
     }
     const newUser = await prisma.user.create({
       data: {
@@ -63,7 +63,7 @@ export const createStaff = async (req: Request, res: Response, next: NextFunctio
       }
     })
     if (existingPhoneNumber) {
-      throw new AppError('BAD_REQUEST', 'PHONENUMBER_EXISTED')
+      throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
     }
     await prisma.staff.create({
       data: {
