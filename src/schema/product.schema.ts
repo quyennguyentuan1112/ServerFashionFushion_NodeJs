@@ -22,6 +22,38 @@ export const createProductSchema = Type.Object({
 //Export Type
 export type ICreateProduct = Static<typeof createProductSchema>
 
+export const updateProductSchema = Type.Object({
+  id: Type.Number(),
+  name: Type.Optional(nameSchema),
+  manufacturer: Type.Optional(nameSchema),
+  pattern: Type.Optional(nameSchema),
+  material: Type.Optional(nameSchema),
+  style: Type.Optional(nameSchema),
+  others: Type.Optional(
+    Type.Array(
+      Type.Object({
+        name: nameSchema,
+        value: nameSchema
+      })
+    )
+  ),
+  category_id: Type.Optional(Type.Number())
+})
+
+export type IUpdateProduct = Static<typeof updateProductSchema>
+
+export const deleteProductSchema = Type.Object({
+  id: numberSchema
+})
+
+export const getVariantSchema = Type.Object({
+  product_id: numberSchema,
+  color_id: Type.Optional(numberSchema),
+  size: Type.Optional(Type.String())
+})
+
+export type IGetVariant = Static<typeof getVariantSchema>
+
 export const createVariantSchema = Type.Object({
   size: Type.Optional(Type.String()),
   price_import: Type.Optional(numberSchema),
@@ -62,20 +94,20 @@ export const filterProductSchema = Type.Object({
 
 export type IFilterProduct = Static<typeof filterProductSchema>
 
-export const getProductDetail = Type.Object({
+export const getProductDetailSchema = Type.Object({
   product_id: nameSchema,
   star: Type.Optional(numberSchema)
 })
 
-export type IGetProductDetail = Static<typeof getProductDetail>
+export type IGetProductDetail = Static<typeof getProductDetailSchema>
 
-export const getAllProduct = Type.Object({
+export const getAllProductSchema = Type.Object({
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
-export type IGetAllProduct = Static<typeof getAllProduct>
+export type IGetAllProduct = Static<typeof getAllProductSchema>
 
-export const getProductNew = Type.Object({
+export const getNewProductSchema = Type.Object({
   limit: Type.Optional(numberSchema)
 })
-export type IGetProductNew = Static<typeof getProductNew>
+export type IGetProductNew = Static<typeof getNewProductSchema>

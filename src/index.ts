@@ -8,6 +8,7 @@ import logger from '@/libs/logger'
 import { appErrorHandler, errorHandler } from '@/config/errorHandler'
 import CategoryRoute from '@/routes/category.route'
 import { loggingRequest } from './config/loggingRequest'
+
 dotenv.config()
 
 const app = express()
@@ -18,7 +19,6 @@ app.use(express.urlencoded({ extended: true }))
 app.use(express.json())
 
 app.use(loggingRequest)
-
 CategoryRoute(app)
 UserRoute(app)
 ProductRoute(app)
