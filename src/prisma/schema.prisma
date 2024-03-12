@@ -34,6 +34,7 @@ model User {
   registry_at        DateTime                @default(now())
   recipients         Recipient_information[]
   review             Review[]
+  user_own_voucher   User_own_voucher[]
 
   @@index([id, name, email, phone_number])
 }
@@ -84,6 +85,16 @@ model Voucher {
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
   variant_apply_voucher  Variant_apply_voucher[]
+  user_own_voucher       User_own_voucher[]
+}
+
+model User_own_voucher {
+  id         Int     @id @default(autoincrement())
+  status    Boolean @default(false)
+  user_id    Int
+  voucher_id Int
+  user       User    @relation(fields: [user_id], references: [id])
+  voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
 
 model Category {
