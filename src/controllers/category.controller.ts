@@ -116,13 +116,7 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
         image: file && file.location ? file.location : null
       }
     })
-    // const cate = await Category.create({
-    //   input: {
-    //     name: name,
-    //     id: category.id,
-    //     parent_category: { connect: { where: { node: { id: parent_category_id } } } }
-    //   }
-    // })
+
     await session.executeWrite((tx) =>
       tx.run(
         'MERGE (m:Category {id: $id, name: $name}) WITH m MATCH (n:Category {id: $parent_category_id}) MERGE (m)-[:HAS_PARENT]->(n) RETURN m, n',
@@ -167,6 +161,7 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
     if (!category) {
       throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
+
     if (category?.image && file) {
       await deleteImage(category.image)
     }

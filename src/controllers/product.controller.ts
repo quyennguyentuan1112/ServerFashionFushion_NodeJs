@@ -1,4 +1,3 @@
-import { addColors } from 'winston'
 import { NextFunction, Request, Response } from 'express'
 import {
   ICreateProduct,
@@ -8,14 +7,18 @@ import {
   IFilterProduct,
   IGetProductDetail,
   IGetAllProduct,
-  IGetProductNew
+  IGetProductNew,
+  IUpdateProduct,
+  IGetVariant,
+  IUpdateVariant,
+  ICreateVariantImage
 } from '@/schema/product.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
-import { Type } from '@aws-sdk/client-s3'
-import { User } from '@prisma/client'
+import { session } from '@/neo4j/configDbNeo4j'
+import { deleteImage } from '@/services/s3.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -26,7 +29,98 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
       }
     })
 
+    await session.run(
+      'MERGE (p:Product {id: $product_id, name: $name}) WITH p MATCH (c:Category {id: $category_id}) MERGE (p)-[:IS_IN]->(c) ',
+      { product_id: product.id, name: product.name, category_id: product.category_id }
+    )
+
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { product_id: product.id }))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const updateProduct = async (req: Request, res: Response, next: NextFunction) => {
+  const data: IUpdateProduct = req.body
+
+  try {
+    const existingProduct = await prisma.product.findFirst({
+      where: {
+        id: data.id
+      }
+    })
+
+    if (!existingProduct) {
+      throw new AppError('NOT_FOUND', 'NOT_FOUND')
+    }
+
+    const updatedProduct = await prisma.product.update({
+      where: {
+        id: data.id
+      },
+      data
+    })
+
+    await session.run(
+      'MATCH (p:Product {id: $id})-[r:IS_IN]->() DELETE r WITH p MATCH (c:Category {id: $category_id}) CREATE (p)-[:IS_IN]->(c)',
+      { id: updatedProduct.id, category_id: updatedProduct.category_id }
+    )
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteProduct = async (req: Request, res: Response, next: NextFunction) => {
+  const id = parseInt(req.query.id as string)
+  try {
+    const product = await prisma.product.findFirst({
+      where: {
+        id
+      }
+    })
+    if (!product) {
+      throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
+    }
+
+    await prisma.variant.deleteMany({
+      where: {
+        product_id: id
+      }
+    })
+
+    await prisma.product.delete({
+      where: {
+        id
+      }
+    })
+
+    await session.run('MATCH (p:Product {id: $id})-[r:HAS]->(v:Variant) DETACH DELETE p, v, r', { id })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getVariant = async (req: Request, res: Response, next: NextFunction) => {
+  const data = req.query as IGetVariant
+  const product_id = parseInt(data.product_id)
+  const color_id = data.color_id ? parseInt(data.color_id) : undefined
+  const size = data.size
+  try {
+    const variants = await prisma.variant.findMany({
+      where: {
+        product_id,
+        color_id,
+        size
+      },
+      include: {
+        color: true,
+        variant_image: true
+      }
+    })
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variants))
   } catch (error: any) {
     next(error)
   }
@@ -40,6 +134,12 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
     if (size && VARIANT_SIZE.includes(size) === false) {
       throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_SIZE')
     }
+
+    const existedProduct = await prisma.product.findFirst({ where: { id: parseInt(product_id) } })
+    if (!existedProduct) {
+      throw new AppError('BAD_REQUEST', 'PRODUCT_NOT_EXISTED')
+    }
+
     const exitstedVariant = await prisma.variant.findFirst({
       where: {
         color_id: parseInt(color_id),
@@ -47,10 +147,11 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
         size: size
       }
     })
+
     if (exitstedVariant) {
       throw new AppError('BAD_REQUEST', 'VARIANT_EXISTED')
     }
-    await prisma.variant.create({
+    const variant = await prisma.variant.create({
       data: {
         price_export: price_export ? parseInt(price_export) : null,
         price_import: price_import ? parseInt(price_import) : null,
@@ -69,6 +170,105 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
       }
     })
 
+    await session.run(
+      'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
+      { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
+    )
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const updateVariant = async (req: Request, res: Response, next: NextFunction) => {
+  const data: IUpdateVariant = req.body
+  try {
+    if (data.size && VARIANT_SIZE.includes(data.size) === false) {
+      throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_SIZE')
+    }
+
+    const existedVariant = await prisma.variant.findFirst({
+      where: { id: data.id },
+      select: { id: true, variant_image: true }
+    })
+    if (!existedVariant) {
+      throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
+    }
+
+    const variant = await prisma.variant.update({
+      where: {
+        id: data.id
+      },
+      data
+    })
+
+    await session.run(
+      'MATCH (v:Variant {id: $variant_id}) <-[r:HAS]-() MATCH (p: Product {id: $product_id}) DELETE r SET v.quantity = $quantity MERGE (p) -[:HAS]-> (v)',
+      {
+        variant_id: variant.id,
+        product_id: variant.product_id,
+        quantity: variant.remain_quantity
+      }
+    )
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteVariant = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = parseInt(req.query.id as string)
+    const variant = await prisma.variant.findFirst({ where: { id }, include: { variant_image: true } })
+    if (!variant) {
+      throw new AppError('NOT_FOUND', 'VARIANT_NOT_EXISTED')
+    }
+    variant.variant_image.map(async (item): Promise<void> => {
+      await deleteImage(item.image)
+    })
+    await prisma.variant_image.deleteMany({ where: { variant_id: id } })
+    await prisma.variant.delete({ where: { id } })
+    await session.run('MATCH (v:Variant {id: $id}) <-[r:HAS]-() DELETE r, v', { id })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const createVariantImage = async (req: Request, res: Response, next: NextFunction) => {
+  const { id } = req.body as ICreateVariantImage
+  const files = req.files as Express.MulterS3.File[]
+  try {
+    if (!files || files.length === 0) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
+    const variant = await prisma.variant.findFirst({ where: { id: parseInt(id) } })
+    if (!variant) {
+      files.map(async (item) => {
+        await deleteImage(item.location)
+      })
+      throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
+    }
+    await prisma.variant_image.createMany({
+      data: files.map((item) => ({ image: item.location, variant_id: parseInt(id) }))
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteVariantImage = async (req: Request, res: Response, next: NextFunction) => {
+  const id = parseInt(req.query.id as string)
+  try {
+    const variantImage = await prisma.variant_image.findFirst({ where: { id } })
+    if (!variantImage) {
+      throw new AppError('NOT_FOUND', 'NOT_FOUND')
+    }
+    await deleteImage(variantImage.image)
+    await prisma.variant_image.delete({ where: { id } })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -263,7 +463,7 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
   }
 }
 
-export const getProductNew = async (req: Request, res: Response, next: NextFunction) => {
+export const getNewProduct = async (req: Request, res: Response, next: NextFunction) => {
   const { limit } = req.query as IGetProductNew
   try {
     const products = await prisma.product.findMany({
@@ -300,7 +500,7 @@ export const getColor = async (req: Request, res: Response, next: NextFunction) 
   try {
     const colors = await prisma.color.findMany()
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', colors))
-  } catch (error : any) {
+  } catch (error: any) {
     next(error)
   }
 }

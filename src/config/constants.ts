@@ -35,6 +35,8 @@ export const MESSAGE = {
   NOT_ADMIN_ACCOUNT: 'Not admin account',
   THIS_IS_NOT_YOURS: 'This is not yours',
   VOUCHER_NOT_FOUND: 'Voucher not found',
+  PRODUCT_NOT_EXISTED: 'Product not existed',
+  VARIANT_NOT_EXISTED: 'Variant not existed'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
