@@ -33,7 +33,8 @@ export const MESSAGE = {
   INVALID_STAFF_ROLE: 'Invalid staff role',
   PHONE_NUMBER_EXISTED: 'Phone number existed',
   NOT_ADMIN_ACCOUNT: 'Not admin account',
-  THIS_IS_NOT_YOURS: 'This is not yours'
+  THIS_IS_NOT_YOURS: 'This is not yours',
+  VOUCHER_NOT_FOUND: 'Voucher not found',
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
