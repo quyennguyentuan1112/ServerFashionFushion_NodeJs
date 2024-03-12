@@ -5,6 +5,7 @@ import '@/neo4j/configDbNeo4j'
 import UserRoute from '@/routes/user.route'
 import ProductRoute from '@/routes/product.route'
 import logger from '@/libs/logger'
+import VoucherRoute from '@/routes/voucher.route'
 import { appErrorHandler, errorHandler } from '@/config/errorHandler'
 import CategoryRoute from '@/routes/category.route'
 import { loggingRequest } from './config/loggingRequest'
@@ -22,6 +23,7 @@ app.use(loggingRequest)
 CategoryRoute(app)
 UserRoute(app)
 ProductRoute(app)
+VoucherRoute(app)
 
 app.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
