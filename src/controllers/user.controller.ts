@@ -18,7 +18,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       }
     })
     if (existingEmail) {
-      throw new AppError('BAD_REQUEST', 'PHONENUMBER_EXISTED')
+      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
     }
     const existingPhoneNumber = await prisma.user.findFirst({
       where: {
@@ -26,7 +26,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       }
     })
     if (existingPhoneNumber) {
-      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
+      throw new AppError('BAD_REQUEST', 'PHONENUMBER_EXISTED')
     }
     const newUser = await prisma.user.create({
       data: {
