@@ -1,7 +1,3 @@
-variables:
-  TAG_LATEST: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:latest
-  TAG_COMMIT: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA
-
 stages:
   - deploy
 
@@ -10,5 +6,4 @@ deploy:
   script:
     - ssh root@14.225.205.144
     - p2KIczOdA4CP
-    - y
     - cd fashion-fushion-nodejs && npm install && npm run prisma:migrate && npm run build && pm2 restart 0
