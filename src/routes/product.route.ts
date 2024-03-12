@@ -1,5 +1,5 @@
 import { uploadImage } from './../services/s3.service'
-import express, { Express, query } from 'express'
+import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
 import {
   createProductSchema,
@@ -12,12 +12,18 @@ import {
   getAllProductSchema,
   getProductDetailSchema,
   deleteProductSchema,
-  getVariantSchema
+  getVariantSchema,
+  updateVariantSchema,
+  deleteVariantImageSchema,
+  createVariantImageSchema
 } from '@/schema/product.schema'
 import {
   createProduct,
   createVariant,
+  createVariantImage,
   deleteProduct,
+  deleteVariant,
+  deleteVariantImage,
   filterProduct,
   getAllProduct,
   getColor,
@@ -27,7 +33,8 @@ import {
   getProducts,
   getVariant,
   searchProductByName,
-  updateProduct
+  updateProduct,
+  updateVariant
 } from '@/controllers/product.controller'
 const router = express.Router()
 
@@ -35,6 +42,7 @@ const ProductRoute = (app: Express) => {
   router.post('/', validate({ schema: createProductSchema, part: 'body' }), createProduct)
   router.patch('/', validate({ schema: updateProductSchema, part: 'body' }), updateProduct)
   router.delete('/', validate({ schema: deleteProductSchema, part: 'query' }), deleteProduct)
+
   router.get('/variant', validate({ schema: getVariantSchema, part: 'query' }), getVariant)
   router.post(
     '/variant',
@@ -42,6 +50,15 @@ const ProductRoute = (app: Express) => {
     validate({ schema: createVariantSchema, part: 'body' }),
     createVariant
   )
+  router.patch('/variant', validate({ schema: updateVariantSchema, part: 'body' }), updateVariant)
+  router.delete('/variant', validate({ schema: deleteProductSchema, part: 'query' }), deleteVariant)
+  router.patch(
+    '/variant/image',
+    uploadImage('product', 3).array('image'),
+    validate({ schema: createVariantImageSchema, part: 'body' }),
+    createVariantImage
+  )
+  router.delete('/variant/image', validate({ schema: deleteVariantImageSchema, part: 'query' }), deleteVariantImage)
 
   router.get('/', validate({ schema: getProductSchema, part: 'body' }), getProducts)
   router.post('/name', validate({ schema: searchProductByNameSchema, part: 'body' }), searchProductByName)

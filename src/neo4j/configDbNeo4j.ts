@@ -1,6 +1,4 @@
-import { Model, OGM } from '@neo4j/graphql-ogm'
 import neo4j from 'neo4j-driver'
-import typeDefs from './typeDefs'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -18,21 +16,10 @@ const connectNeo4j = () => {
   console.log('Connected to Neo4j')
 
   return session
-
-  // const ogm = new OGM({ typeDefs, driver })
-  // ogm.init()
-
-  // const User = ogm.model('User')
-  // const Category = ogm.model('Category')
-  // const Product = ogm.model('Product')
-
-  // return { User, Category, Product }
 }
 
 const session = connectNeo4j()
 
 export { session }
-
-// export { User, Category, Product }
 
 export default connectNeo4j

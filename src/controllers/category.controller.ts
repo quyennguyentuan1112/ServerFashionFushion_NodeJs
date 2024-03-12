@@ -161,6 +161,7 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
     if (!category) {
       throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
+
     if (category?.image && file) {
       await deleteImage(category.image)
     }
