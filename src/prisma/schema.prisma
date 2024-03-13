@@ -67,6 +67,7 @@ model Product {
   category                Category                  @relation(fields: [category_id], references: [id])
   product_apply_voucher   Product_apply_voucher[]
   variants                Variant[]
+  product_image           Product_image[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -125,27 +126,30 @@ model Variant {
   color                 Color                   @relation(fields: [color_id], references: [id])
   product               Product                 @relation(fields: [product_id], references: [id])
   variant_apply_voucher Variant_apply_voucher[]
-  variant_image         Variant_image[]
 
   @@unique([size, color_id, product_id])
   @@index([id, product_id, color_id, price_sale, price_export, price_import, remain_quantity])
 }
 
-model Variant_image {
+model Product_image {
   id         Int     @id @default(autoincrement())
+  color_id   Int
   image      String
   model      String?
-  variant_id Int
-  variant    Variant @relation(fields: [variant_id], references: [id])
+  product_id Int
+  product    Product @relation(fields: [product_id], references: [id])
+  color      Color   @relation(fields: [color_id], references: [id])
 
-  @@index([variant_id, id])
+  @@unique([color_id, product_id, image])
+  @@index([product_id, id])
 }
 
 model Color {
-  id         Int       @id @default(autoincrement())
-  name       String    @unique
-  color_code String    @unique
+  id         Int             @id @default(autoincrement())
+  name       String          @unique
+  color_code String          @unique
   variant    Variant[]
+  product    Product_image[]
 
   @@index([id, name])
 }

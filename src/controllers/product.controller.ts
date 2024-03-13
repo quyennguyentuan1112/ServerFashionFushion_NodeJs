@@ -117,7 +117,16 @@ export const getVariant = async (req: Request, res: Response, next: NextFunction
       },
       include: {
         color: true,
-        variant_image: true
+        product: {
+          include: {
+            product_image: {
+              select: {
+                image: true,
+                id: true
+              }
+            }
+          }
+        }
       }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variants))
@@ -159,15 +168,16 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
         remain_quantity: remain_quantity ? parseInt(remain_quantity) : null,
         size: size,
         color_id: parseInt(color_id),
-        product_id: parseInt(product_id),
-        variant_image: {
-          createMany: {
-            data: file.map((item) => ({
-              image: item.location
-            }))
-          }
-        }
+        product_id: parseInt(product_id)
       }
+    })
+
+    await prisma.product_image.createMany({
+      data: file.map((item) => ({
+        image: item.location,
+        color_id: variant.color_id,
+        product_id: variant.product_id
+      }))
     })
 
     await session.run(
@@ -189,9 +199,9 @@ export const updateVariant = async (req: Request, res: Response, next: NextFunct
     }
 
     const existedVariant = await prisma.variant.findFirst({
-      where: { id: data.id },
-      select: { id: true, variant_image: true }
+      where: { id: data.id }
     })
+
     if (!existedVariant) {
       throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
     }
@@ -221,14 +231,10 @@ export const updateVariant = async (req: Request, res: Response, next: NextFunct
 export const deleteVariant = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = parseInt(req.query.id as string)
-    const variant = await prisma.variant.findFirst({ where: { id }, include: { variant_image: true } })
+    const variant = await prisma.variant.findFirst({ where: { id } })
     if (!variant) {
       throw new AppError('NOT_FOUND', 'VARIANT_NOT_EXISTED')
     }
-    variant.variant_image.map(async (item): Promise<void> => {
-      await deleteImage(item.image)
-    })
-    await prisma.variant_image.deleteMany({ where: { variant_id: id } })
     await prisma.variant.delete({ where: { id } })
     await session.run('MATCH (v:Variant {id: $id}) <-[r:HAS]-() DELETE r, v', { id })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
@@ -251,8 +257,8 @@ export const createVariantImage = async (req: Request, res: Response, next: Next
       })
       throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
     }
-    await prisma.variant_image.createMany({
-      data: files.map((item) => ({ image: item.location, variant_id: parseInt(id) }))
+    await prisma.product_image.createMany({
+      data: files.map((item) => ({ image: item.location, product_id: variant.product_id, color_id: variant.color_id }))
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
@@ -263,12 +269,12 @@ export const createVariantImage = async (req: Request, res: Response, next: Next
 export const deleteVariantImage = async (req: Request, res: Response, next: NextFunction) => {
   const id = parseInt(req.query.id as string)
   try {
-    const variantImage = await prisma.variant_image.findFirst({ where: { id } })
+    const variantImage = await prisma.product_image.findFirst({ where: { id } })
     if (!variantImage) {
       throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
     await deleteImage(variantImage.image)
-    await prisma.variant_image.delete({ where: { id } })
+    await prisma.product_image.delete({ where: { id } })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -312,13 +318,10 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
           select: {
             id: true,
             name: true,
-            avg_rating: true
-          }
-        },
-        variant_image: {
-          select: {
-            id: true,
-            image: true
+            avg_rating: true,
+            product_image: {
+              select: { id: true, image: true }
+            }
           }
         }
       }
@@ -370,13 +373,13 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
           select: {
             id: true,
             name: true,
-            avg_rating: true
-          }
-        },
-        variant_image: {
-          select: {
-            id: true,
-            image: true
+            avg_rating: true,
+            product_image: {
+              select: {
+                id: true,
+                image: true
+              }
+            }
           }
         }
       }
@@ -397,13 +400,14 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
       include: {
         variants: {
           include: {
-            color: true,
-            variant_image: {
-              select: {
-                id: true,
-                image: true
-              }
-            }
+            color: true
+          }
+        },
+        product_image: {
+          select: {
+            id: true,
+            color_id: true,
+            image: true
           }
         }
       }
@@ -474,18 +478,18 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
       select: {
         id: true,
         name: true,
+        product_image: {
+          select: {
+            id: true,
+            image: true
+          }
+        },
         variants: {
           take: 1,
           select: {
             id: true,
             price_sale: true,
-            price_export: true,
-            variant_image: {
-              select: {
-                id: true,
-                image: true
-              }
-            }
+            price_export: true
           }
         }
       }
