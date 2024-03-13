@@ -123,6 +123,9 @@ export const getVariant = async (req: Request, res: Response, next: NextFunction
               select: {
                 image: true,
                 id: true
+              },
+              where: {
+                color_id
               }
             }
           }
