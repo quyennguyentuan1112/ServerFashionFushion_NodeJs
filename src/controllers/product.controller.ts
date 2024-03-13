@@ -122,7 +122,11 @@ export const getVariant = async (req: Request, res: Response, next: NextFunction
             product_image: {
               select: {
                 image: true,
+                color_id: true,
                 id: true
+              },
+              where: {
+                color_id
               }
             }
           }
@@ -377,7 +381,8 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
             product_image: {
               select: {
                 id: true,
-                image: true
+                image: true,
+                color_id: true
               }
             }
           }
