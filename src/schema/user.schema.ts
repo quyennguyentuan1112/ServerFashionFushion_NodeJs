@@ -27,29 +27,29 @@ export const createStaffSchema = Type.Object({
 
 export type ICreateStaff = Static<typeof createStaffSchema>
 
-export const userLogin = Type.Object({
+export const userLoginSchema = Type.Object({
   email: emailSchema,
   password: passwordSchema
 })
 
-export type IUserLogin = Static<typeof userLogin>
+export type IUserLogin = Static<typeof userLoginSchema>
 
-export const staffLogin = Type.Object({
+export const staffLoginSchema = Type.Object({
   email: emailSchema,
   password: passwordSchema
 })
 
-export type IStaffLogin = Static<typeof staffLogin>
+export type IStaffLogin = Static<typeof staffLoginSchema>
 
-export const createRecipientInformation = Type.Object({
+export const createRecipientInformationSchema = Type.Object({
   name: nameSchema,
   address: addressSchema,
   phone_number: phoneNumberSchema
 })
 
-export type ICreateRecipientInformation = Static<typeof createRecipientInformation>
+export type ICreateRecipientInformation = Static<typeof createRecipientInformationSchema>
 
-export const updateRecipientInformation = Type.Object({
+export const updateRecipientInformationSchema = Type.Object({
   id_recipient: Type.Integer(),
   name: nameSchema,
   address: addressSchema,
@@ -57,10 +57,10 @@ export const updateRecipientInformation = Type.Object({
   default_recipient: Type.Boolean()
 })
 
-export type IUpdateRecipientInformation = Static<typeof updateRecipientInformation>
+export type IUpdateRecipientInformation = Static<typeof updateRecipientInformationSchema>
 
-export const removeRecipientInformation = Type.Object({
+export const removeRecipientInformationSchema = Type.Object({
   id_recipient: Type.String()
 })
 
-export type IRemoveRecipientInformation = Static<typeof removeRecipientInformation>
+export type IRemoveRecipientInformation = Static<typeof removeRecipientInformationSchema>
