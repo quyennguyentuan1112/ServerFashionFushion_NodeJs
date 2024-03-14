@@ -55,45 +55,6 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
   }
 }
 
-export const createStaff = async (req: Request, res: Response, next: NextFunction) => {
-  const { name, email, password, phone_number, role }: ICreateStaff = req.body
-  try {
-    if (role && STAFF_ROLE.includes(role) === false) {
-      throw new AppError('BAD_REQUEST', 'INVALID_STAFF_ROLE')
-    }
-    const existingEmail = await prisma.staff.findFirst({
-      where: {
-        email: email
-      }
-    })
-    if (existingEmail) {
-      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
-    }
-    const existingPhoneNumber = await prisma.staff.findFirst({
-      where: {
-        phone_number: phone_number
-      }
-    })
-    if (existingPhoneNumber) {
-      throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
-    }
-    const hashedPw = await hash(password, 12)
-
-    await prisma.staff.create({
-      data: {
-        name: name,
-        email: email,
-        password: hashedPw,
-        phone_number: phone_number,
-        role: role
-      }
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
 export const userLogin = async (req: Request, res: Response, next: NextFunction) => {
   const { email, password }: IUserLogin = req.body
   try {
@@ -113,29 +74,12 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     }
 
     const token = createJSONToken(user.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const staffLogin = async (req: Request, res: Response, next: NextFunction) => {
-  const staffLoginInfo: IStaffLogin = req.body
-  try {
-    const staff = await prisma.staff.findUnique({
-      where: {
-        email: staffLoginInfo.email
-      }
-    })
-    if (!staff) {
-      throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
-    }
-    const isPassword = await compare(staffLoginInfo.password, staff.password)
-    if (!isPassword) {
-      throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
-    }
-    const token = createJSONToken(staff.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
+    return res.status(200).json(
+      resultTemplate('SUCCESS', 'SUCCESS', {
+        token: token,
+        user: { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number }
+      })
+    )
   } catch (error: any) {
     next(error)
   }

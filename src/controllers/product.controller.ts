@@ -107,7 +107,7 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
 
 export const getVariant = async (req: Request, res: Response, next: NextFunction) => {
   const data = req.query as IGetVariant
-  const product_id = parseInt(data.product_id)
+  const product_id = data.product_id ? parseInt(data.product_id) : undefined
   const color_id = data.color_id ? parseInt(data.color_id) : undefined
   const size = data.size
   try {
@@ -124,7 +124,11 @@ export const getVariant = async (req: Request, res: Response, next: NextFunction
             product_image: {
               select: {
                 image: true,
+                color_id: true,
                 id: true
+              },
+              where: {
+                color_id
               }
             }
           }
@@ -423,7 +427,8 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
             product_image: {
               select: {
                 id: true,
-                image: true
+                image: true,
+                color_id: true
               }
             }
           }

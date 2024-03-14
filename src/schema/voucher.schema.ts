@@ -8,7 +8,7 @@ import {
   phoneNumberSchema
 } from './common.schema'
 
-export const createVoucherVariant = Type.Object({
+export const createVoucherVariantSchema = Type.Object({
   name: nameSchema,
   started_at: Type.Number(),
   expired_at: Type.Number(),
@@ -19,8 +19,8 @@ export const createVoucherVariant = Type.Object({
   variants_id: Type.Array(Type.Number()),
   users_id: Type.Optional(Type.Array(Type.Number()))
 })
-export type ICreateVoucherVariant = Static<typeof createVoucherVariant>
-export const createVoucherProduct = Type.Object({
+export type ICreateVoucherVariant = Static<typeof createVoucherVariantSchema>
+export const createVoucherProductSchema = Type.Object({
   name: nameSchema,
   started_at: Type.Number(),
   expired_at: Type.Number(),
@@ -31,8 +31,8 @@ export const createVoucherProduct = Type.Object({
   products_id: Type.Array(Type.Number()),
   users_id: Type.Optional(Type.Array(Type.Number()))
 })
-export type ICreateVoucherProduct = Static<typeof createVoucherProduct>
-export const createVoucherCategory = Type.Object({
+export type ICreateVoucherProduct = Static<typeof createVoucherProductSchema>
+export const createVoucherCategorySchema = Type.Object({
   name: nameSchema,
   started_at: Type.Number(),
   expired_at: Type.Number(),
@@ -43,16 +43,22 @@ export const createVoucherCategory = Type.Object({
   categories_id: Type.Array(Type.Number()),
   users_id: Type.Optional(Type.Array(Type.Number()))
 })
-export type ICreateVoucherCategory = Static<typeof createVoucherCategory>
-export const createVoucher = Type.Union([createVoucherCategory, createVoucherProduct, createVoucherVariant])
-export type ICreateVoucher = Static<typeof createVoucher>
+export type ICreateVoucherCategory = Static<typeof createVoucherCategorySchema>
 
-export const deleteVoucher = Type.Object({
+export const createVoucherSchema = Type.Union([
+  createVoucherVariantSchema,
+  createVoucherProductSchema,
+  createVoucherCategorySchema
+])
+
+export type ICreateVoucher = Static<typeof createVoucherSchema>
+
+export const deleteVoucherSchema = Type.Object({
   voucher_id: numberSchema
 })
-export type IDeleteVoucher = Static<typeof deleteVoucher>
+export type IDeleteVoucher = Static<typeof deleteVoucherSchema>
 
-export const updateVoucherInfo = Type.Object({
+export const updateVoucherInfoSchema = Type.Object({
   voucher_id: Type.Number(),
   name: nameSchema,
   started_at: Type.Number(),
@@ -62,28 +68,36 @@ export const updateVoucherInfo = Type.Object({
   min_price_apply: Type.Number({ minimum: 0 }),
   percent_discount: Type.Number({ minimum: 0, maximum: 100 })
 })
-export type IUpdateVoucherInfo = Static<typeof updateVoucherInfo>
+export type IUpdateVoucherInfo = Static<typeof updateVoucherInfoSchema>
 
-export const updateVoucherVariant = Type.Object({
+export const updateVoucherVariantSchema = Type.Object({
   variants_id: Type.Array(Type.Number()),
   voucher_id: Type.Number()
 })
-export type IUpdateVoucherVariant = Static<typeof updateVoucherVariant>
-export const updateVoucherProduct = Type.Object({
+export type IUpdateVoucherVariant = Static<typeof updateVoucherVariantSchema>
+
+export const updateVoucherProductSchema = Type.Object({
   products_id: Type.Array(Type.Number()),
   voucher_id: Type.Number()
 })
-export type IUpdateVoucherProduct = Static<typeof updateVoucherProduct>
-export const updateVoucherCategory = Type.Object({
+export type IUpdateVoucherProduct = Static<typeof updateVoucherProductSchema>
+
+export const updateVoucherCategorySchema = Type.Object({
   categories_id: Type.Array(Type.Number()),
   voucher_id: Type.Number()
 })
-export type IUpdateVoucherCategory = Static<typeof updateVoucherCategory>
-export const updateVoucherRange = Type.Union([updateVoucherVariant, updateVoucherProduct, updateVoucherCategory])
-export type IUpdateVoucherRange = Static<typeof updateVoucherRange>
+export type IUpdateVoucherCategory = Static<typeof updateVoucherCategorySchema>
 
-export const updateUserOwnVoucher = Type.Object({
+export const updateVoucherRangeSchema = Type.Union([
+  updateVoucherVariantSchema,
+  updateVoucherProductSchema,
+  updateVoucherCategorySchema
+])
+
+export type IUpdateVoucherRange = Static<typeof updateVoucherRangeSchema>
+
+export const updateUserOwnVoucherSchema = Type.Object({
   voucher_id: Type.Number(),
   users_id: Type.Array(Type.Number())
 })
-export type IUpdateUserOwnVoucher = Static<typeof updateUserOwnVoucher>
+export type IUpdateUserOwnVoucher = Static<typeof updateUserOwnVoucherSchema>
