@@ -113,7 +113,14 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     }
 
     const token = createJSONToken(user.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
+    return res
+      .status(200)
+      .json(
+        resultTemplate('SUCCESS', 'SUCCESS', {
+          token: token,
+          user: { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number }
+        })
+      )
   } catch (error: any) {
     next(error)
   }

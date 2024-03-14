@@ -47,7 +47,7 @@ export const deleteProductSchema = Type.Object({
 })
 
 export const getVariantSchema = Type.Object({
-  product_id: numberSchema,
+  product_id: Type.Optional(numberSchema),
   color_id: Type.Optional(numberSchema),
   size: Type.Optional(Type.String())
 })
