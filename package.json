@@ -1,0 +1,72 @@
+{
+  "name": "fashion_fushion_nodejs_app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/index.ts",
+  "prisma": {
+    "schema": "src/prisma/schema.prisma"
+  },
+  "scripts": {
+    "dev": "npx nodemon",
+    "build": "tsc && tsc-alias",
+    "start": "node dist/index.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prettier": "prettier --check .",
+    "prettier:fix": "prettier --write .",
+    "prisma:db-pull": "prisma db pull",
+    "prisma:db-push": "prisma db push",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "npm run prisma:db-push && npm run prisma:generate",
+    "add-build": "git add dist",
+    "prisma:update": "npm run prisma:db-pull && npm run prisma:generate",
+    "up": "docker-compose up -d",
+    "down": "docker-compose down",
+    "ts.check": "tsc --project tsconfig.json"
+  },
+  "pre-commit": [
+    "ts.check"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.496.0",
+    "@prisma/client": "^5.8.1",
+    "@sinclair/typebox": "^0.32.3",
+    "ajv": "^8.12.0",
+    "ajv-formats": "^2.1.1",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.10",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "graphql": "^16.8.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "multer-s3": "^3.0.1",
+    "mysql2": "^3.6.5",
+    "neo4j-driver": "^5.14.0",
+    "nodemon": "^3.0.1",
+    "pre-commit": "^1.2.2",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.14",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.5",
+    "@types/multer": "^1.4.11",
+    "@types/multer-s3": "^3.0.3",
+    "@typescript-eslint/eslint-plugin": "^6.14.0",
+    "@typescript-eslint/parser": "^6.14.0",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.0.1",
+    "prettier": "^3.1.1",
+    "prisma": "^5.8.1",
+    "rimraf": "^5.0.5",
+    "ts-node": "^10.9.2",
+    "tsc-alias": "^1.8.8",
+    "tsconfig-paths": "^4.2.0"
+  }
+}

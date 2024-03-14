@@ -1,0 +1,10 @@
+
+node_modules/
+
+Neo4j_Key.txt
+
+dist
+
+dataConstant.ts
+
+.env
