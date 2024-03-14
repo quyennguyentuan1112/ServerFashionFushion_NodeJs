@@ -237,6 +237,7 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
           voucher_id: newVoucherRange.voucher_id
         }
       })
+
       await prisma.product_apply_voucher.createMany({
         data: newVoucherRange.products_id.map((products_id) => ({
           product_id: products_id,
@@ -263,7 +264,7 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
 }
 
 export const updateUserOwnVoucher = async (req: Request, res: Response, next: NextFunction) => {
-  const newInfo : IUpdateUserOwnVoucher = req.body
+  const newInfo: IUpdateUserOwnVoucher = req.body
   try {
     const voucher = await prisma.voucher.findFirst({
       where: {
@@ -286,6 +287,6 @@ export const updateUserOwnVoucher = async (req: Request, res: Response, next: Ne
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
-   next(error) 
+    next(error)
   }
 }
