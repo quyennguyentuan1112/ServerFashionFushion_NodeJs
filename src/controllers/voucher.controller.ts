@@ -47,9 +47,9 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
       }
     })
 
-    if ('categoris_id' in createInfo) {
+    if ('categories_id' in createInfo) {
       await prisma.category_apply_voucher.createMany({
-        data: createInfo.categoris_id.map((category_id) => ({
+        data: createInfo.categories_id.map((category_id) => ({
           category_id: category_id,
           voucher_id: newVoucher.id
         }))
@@ -243,14 +243,14 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
           voucher_id: newVoucherRange.voucher_id
         }))
       })
-    } else if ('categoris_id' in newVoucherRange) {
+    } else if ('categories_id' in newVoucherRange) {
       await prisma.category_apply_voucher.deleteMany({
         where: {
           voucher_id: newVoucherRange.voucher_id
         }
       })
       await prisma.category_apply_voucher.createMany({
-        data: newVoucherRange.categoris_id.map((category_id) => ({
+        data: newVoucherRange.categories_id.map((category_id) => ({
           category_id: category_id,
           voucher_id: newVoucherRange.voucher_id
         }))

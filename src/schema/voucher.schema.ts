@@ -40,7 +40,7 @@ export const createVoucherCategory = Type.Object({
   max_price: Type.Number({ minimum: 0 }),
   min_price_apply: Type.Number({ minimum: 0 }),
   percent_discount: Type.Number({ minimum: 0, maximum: 100 }),
-  categoris_id: Type.Array(Type.Number()),
+  categories_id: Type.Array(Type.Number()),
   users_id: Type.Optional(Type.Array(Type.Number()))
 })
 export type ICreateVoucherCategory = Static<typeof createVoucherCategory>
@@ -75,7 +75,7 @@ export const updateVoucherProduct = Type.Object({
 })
 export type IUpdateVoucherProduct = Static<typeof updateVoucherProduct>
 export const updateVoucherCategory = Type.Object({
-  categoris_id: Type.Array(Type.Number()),
+  categories_id: Type.Array(Type.Number()),
   voucher_id: Type.Number()
 })
 export type IUpdateVoucherCategory = Static<typeof updateVoucherCategory>
