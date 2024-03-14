@@ -19,6 +19,8 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
+import axios, { AxiosError } from 'axios'
+import { deleteFilesImage, uploadFilesImage } from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -176,13 +178,23 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
       }
     })
 
-    await prisma.product_image.createMany({
-      data: file.map((item) => ({
-        image: item.location,
-        color_id: variant.color_id,
-        product_id: variant.product_id
-      }))
-    })
+    let locations: string[] = []
+    let images_id: string[] = []
+    await Promise.all(
+      file.map(async (item) => {
+        const image = await prisma.product_image.create({
+          data: {
+            image: item.location,
+            color_id: variant.color_id,
+            product_id: variant.product_id
+          }
+        })
+        images_id.push(image.id.toString())
+        locations.push(item.location)
+      })
+    )
+
+    await uploadFilesImage(images_id, locations)
 
     await session.run(
       'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
@@ -261,9 +273,22 @@ export const createVariantImage = async (req: Request, res: Response, next: Next
       })
       throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
     }
-    await prisma.product_image.createMany({
-      data: files.map((item) => ({ image: item.location, product_id: variant.product_id, color_id: variant.color_id }))
-    })
+    let locations: string[] = []
+    let images_id: string[] = []
+    await Promise.all(
+      files.map(async (item) => {
+        const image = await prisma.product_image.create({
+          data: {
+            image: item.location,
+            color_id: variant.color_id,
+            product_id: variant.product_id
+          }
+        })
+        images_id.push(image.id.toString())
+        locations.push(item.location)
+      })
+    )
+    await uploadFilesImage(images_id, locations)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -279,6 +304,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
     }
     await deleteImage(variantImage.image)
     await prisma.product_image.delete({ where: { id } })
+    await deleteFilesImage(id.toString())
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -303,6 +329,26 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     next(error)
   }
 }
+
+// export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
+//   const file = req.file 
+//   try {
+//     if (!file) {
+//       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+//     }
+//     let formData = new FormData();
+//     formData.append('image_file', fs.createReadStream(file.path));
+//     const response = await axios.post('http://localhost:8000/search/', formData, {
+//       headers: {
+//         'Content-Type': 'application/octet-stream' // Set Content-Type to binary data
+//       }
+//     })
+//     const images_id = response.data
+//     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
+//   } catch (error: any) {
+//     next(error)
+//   }
+// }
 
 export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
   const { search_string } = req.body as ISearchProductByName
