@@ -11,6 +11,7 @@ import {
 import {
   createRecipientInformation,
   createUser,
+  getAllUser,
   getRecipientOfUser,
   removeRecipientInformation,
   updateRecipientInformation,
@@ -39,6 +40,7 @@ import {
 const router = express.Router()
 
 const UserRoute = (app: Express) => {
+  router.get('/', getAllUser)
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
 
