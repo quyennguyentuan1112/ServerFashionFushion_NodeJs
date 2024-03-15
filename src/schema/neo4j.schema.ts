@@ -32,3 +32,9 @@ export const deleteFromWishSchema = Type.Object({
 })
 
 export type IDeleteFromWish = Static<typeof deleteFromWishSchema>
+
+export const addViewedProductSchema = Type.Object({
+  product_id: Type.Number({ minimum: 1 })
+})
+
+export type IAddViewedProduct = Static<typeof addViewedProductSchema>

@@ -1,7 +1,14 @@
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { session } from '@/neo4j/configDbNeo4j'
-import { IAddToCart, IAddToWish, IDeleteFromCart, IDeleteFromWish, IUpdateToCart } from '@/schema/neo4j.schema'
+import {
+  IAddToCart,
+  IAddToWish,
+  IAddViewedProduct,
+  IDeleteFromCart,
+  IDeleteFromWish,
+  IUpdateToCart
+} from '@/schema/neo4j.schema'
 import { resultTemplate } from '@/utils/result-template'
 import dayjs from 'dayjs'
 import { NextFunction, Request, Response } from 'express'
@@ -206,6 +213,70 @@ export const deleteFromWish = async (req: Request, res: Response, next: NextFunc
       user_id: user.id,
       variant_id: parseInt(variant_id)
     })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getViewedProduct = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const data = await session.run(
+      'MATCH (u:User {id: 5})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC',
+      { id: user.id }
+    )
+    const products_id = data.records.map((record) => record.get('p').properties.id)
+    const result: any[] = []
+    for (let i = 0; i < products_id.length; i++) {
+      const product = await prisma.product.findUnique({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            }
+          }
+        },
+        where: {
+          id: products_id[i]
+        }
+      })
+      result.push(product)
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const addViewedProduct = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { product_id } = req.body as IAddViewedProduct
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const existed = await session.run(
+      'MATCH (u:User {id: $user_id})-[r:VIEWED]->(p:Product {id: $product_id}) RETURN r',
+      { user_id: user.id, product_id }
+    )
+    if (existed.records.length > 0) {
+      await session.run(
+        'MATCH (u:User {id: $user_id})-[r:VIEWED]->(p:Product {id: $product_id}) SET r.count = r.count + $count, r.created_at = $created_at',
+        { user_id: user.id, product_id: product_id, count: 1, created_at: dayjs().unix() }
+      )
+    } else {
+      await session.run(
+        'MATCH (u:User {id: $user_id}) MATCH (p:Product {id: $product_id}) MERGE (u)-[r:VIEWED {created_at: $created_at, count: $count}]->(p)',
+        { user_id: user.id, product_id: product_id, created_at: dayjs().unix(), count: 1 }
+      )
+    }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)

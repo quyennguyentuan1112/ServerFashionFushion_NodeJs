@@ -19,15 +19,18 @@ import {
 import {
   addToCart,
   addToWish,
+  addViewedProduct,
   deleteFromCart,
   deleteFromWish,
   getFromCart,
   getFromWish,
+  getViewedProduct,
   updateToCart
 } from '@/controllers/neo4j.controller'
 import {
   addToCartSchema,
   addToWishSchema,
+  addViewedProductSchema,
   deleteFromCartSchema,
   deleteFromWishSchema,
   updateToCartSchema
@@ -67,6 +70,9 @@ const UserRoute = (app: Express) => {
   router.post('/wish', validate({ schema: addToWishSchema, part: 'body' }), addToWish)
   router.delete('/wish', validate({ schema: deleteFromWishSchema, part: 'query' }), deleteFromWish)
 
+  // History View product
+  router.get('/viewed', getViewedProduct)
+  router.post('/viewed', validate({ schema: addViewedProductSchema, part: 'body' }), addViewedProduct)
   return app.use('/user', router)
 }
 
