@@ -50,5 +50,6 @@ product_cart: [Product!]! @relationship(type: "ADD_TO_CART", direction: OUT)
 Category {id, name} -[:HAS_PARENT]-> Category {id, name}
 Product {id, name} -[:IS_IN]-> Category {id, name}
 Product {id, name} -[:HAS]-> Variant {id, quantity}
+User {id, email} -[:IN_CART {quantity, created_at}]-> Variant {id}
 
 `

@@ -240,7 +240,7 @@ export const deleteVariant = async (req: Request, res: Response, next: NextFunct
       throw new AppError('NOT_FOUND', 'VARIANT_NOT_EXISTED')
     }
     await prisma.variant.delete({ where: { id } })
-    await session.run('MATCH (v:Variant {id: $id}) <-[r:HAS]-() DELETE r, v', { id })
+    await session.run('MATCH (v:Variant {id: $id}) DETACH DELETE v', { id })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
