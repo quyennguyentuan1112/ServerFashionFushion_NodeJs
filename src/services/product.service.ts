@@ -7,9 +7,6 @@ export const uploadFilesImage = async (imagesId: string[], locations: string[]) 
       locations: locations
     })
     console.log(response.data)
-    // console.log(response);
-
-    // Handle success response here
     return response
   } catch (error: any) {
     if (axios.isAxiosError(error)) {
@@ -34,9 +31,6 @@ export const deleteFilesImage = async (image_id: string) => {
       id: image_id
     })
     console.log(response.data)
-    // console.log(response);
-
-    // Handle success response here
     return response
   } catch (error: any) {
     if (axios.isAxiosError(error)) {
