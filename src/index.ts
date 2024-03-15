@@ -9,6 +9,7 @@ import VoucherRoute from '@/routes/voucher.route'
 import { appErrorHandler, errorHandler } from '@/config/errorHandler'
 import CategoryRoute from '@/routes/category.route'
 import { loggingRequest } from './config/loggingRequest'
+import StaffRoute from './routes/staff.route'
 
 dotenv.config()
 
@@ -24,6 +25,7 @@ CategoryRoute(app)
 UserRoute(app)
 ProductRoute(app)
 VoucherRoute(app)
+StaffRoute(app)
 
 app.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)

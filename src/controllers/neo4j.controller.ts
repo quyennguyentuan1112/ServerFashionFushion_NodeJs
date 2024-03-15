@@ -1,29 +1,120 @@
-import { Request, Response } from 'express'
-// import * as neo4jModel from '../models/neo4jModel'
+import { AppError } from '@/config/appError'
+import prisma from '@/libs/prisma'
+import { session } from '@/neo4j/configDbNeo4j'
+import { IAddToCart, IDeleteFromCart, IUpdateToCart } from '@/schema/neo4j.schema'
+import { resultTemplate } from '@/utils/result-template'
+import dayjs from 'dayjs'
+import { NextFunction, Request, Response } from 'express'
 
-export const testApi = async (req: Request, res: Response) => {
+export const getFromCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // await Category.create({ input: { id: 1 } });
-    // await Category.create({ input: { id: 2 } });
-    // await Category.create({ input: { id: 3 } });
-    // await Category.create({ input: { id: 4 } });
-
-    // await Product.create({
-    //   input: {
-    //     id: "1",
-    //     category: {
-    //       connect: [
-    //         { where: { node: { id: 1 } } },
-    //         { where: { node: { id: 2 } } },
-    //       ],
-    //     },
-    //   },
-    // });
-    // const result = await Category.find({ where: {} });
-    // console.log(result);
-
-    return res.json({ message: 'OK' })
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const data = await session.run(
+      'MATCH (u:User {id: 5})-[r:IN_CART]->(v:Variant) RETURN v  ORDER BY r.created_at DESC',
+      { id: user.id }
+    )
+    const variants_id = data.records.map((record) => record.get('v').properties.id)
+    const result: any[] = []
+    for (let i = 0; i < variants_id.length; i++) {
+      const variant = await prisma.variant.findUnique({
+        select: {
+          id: true,
+          color_id: true,
+          price_export: true,
+          price_sale: true,
+          remain_quantity: true,
+          product_id: true,
+          product: {
+            select: {
+              name: true,
+              product_image: {
+                select: {
+                  image: true,
+                  color_id: true
+                }
+              }
+            }
+          }
+        },
+        where: {
+          id: variants_id[i]
+        }
+      })
+      if (variant) {
+        variant.product.product_image = variant.product.product_image.filter(
+          (image) => image.color_id === variant.color_id
+        )
+      }
+      result.push(variant)
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
-    console.error(error)
+    next(error)
+  }
+}
+
+export const updateToCart = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const { quantity, variant_id } = req.body as IUpdateToCart
+    await session.run(
+      'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) SET r.quantity = $quantity RETURN r',
+      { user_id: user.id, variant_id: variant_id, quantity: quantity }
+    )
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const addToCart = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const { quantity, variant_id } = req.body as IAddToCart
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const existed = await session.run(
+      'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) RETURN r',
+      { user_id: user.id, variant_id }
+    )
+    if (existed.records.length > 0) {
+      await session.run(
+        'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) SET r.quantity = r.quantity + $quantity, r.created_at = $created_at',
+        { user_id: user.id, variant_id: variant_id, quantity: quantity, created_at: dayjs().unix() }
+      )
+    } else {
+      await session.run(
+        'MATCH (u:User {id: $user_id}) MATCH (v:Variant {id: $variant_id}) MERGE (u)-[r:IN_CART {created_at: $created_at, quantity: $quantity}]->(v)',
+        { user_id: user.id, variant_id: variant_id, created_at: dayjs().unix(), quantity: quantity }
+      )
+    }
+
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteFromCart = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const { variant_id } = req.body as IDeleteFromCart
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
+      user_id: user.id,
+      variant_id: variant_id
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
   }
 }

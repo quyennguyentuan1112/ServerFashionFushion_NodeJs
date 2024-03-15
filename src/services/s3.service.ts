@@ -46,7 +46,7 @@ const s3Storage = (folder: ImageType) =>
 
 function sanitizeFile(file: Express.Multer.File, cb: multer.FileFilterCallback) {
   // Define the allowed extension
-  const fileExts = ['.png', '.jpg', '.jpeg', '.gif']
+  const fileExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
 
   // Check allowed extensions
   const isAllowedExt = fileExts.includes(path.extname(file.originalname.toLowerCase()))

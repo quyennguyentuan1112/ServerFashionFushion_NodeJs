@@ -34,7 +34,9 @@ export const MESSAGE = {
   PHONE_NUMBER_EXISTED: 'Phone number existed',
   NOT_ADMIN_ACCOUNT: 'Not admin account',
   THIS_IS_NOT_YOURS: 'This is not yours',
-  PRODUCT_NOT_EXISTED: 'Product not existed'
+  VOUCHER_NOT_FOUND: 'Voucher not found',
+  PRODUCT_NOT_EXISTED: 'Product not existed',
+  VARIANT_NOT_EXISTED: 'Variant not existed'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

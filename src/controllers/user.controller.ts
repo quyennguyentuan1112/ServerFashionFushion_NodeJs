@@ -1,14 +1,24 @@
 import { STAFF_ROLE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { NextFunction, Request, Response } from 'express'
-import * as userSchema from '@/schema/user.schema'
-// import { ICreateUser, ICreateStaff, IUserLogin, IStaffLogin, ICreateRecipientInformation, IUpdateRecipientInformation, IRemoveRecipientInformation } from '@/schema/user.schema'
+import { hash, compare } from 'bcryptjs'
+
+import {
+  ICreateUser,
+  ICreateStaff,
+  IUserLogin,
+  IStaffLogin,
+  ICreateRecipientInformation,
+  IUpdateRecipientInformation,
+  IRemoveRecipientInformation
+} from '@/schema/user.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
+import { session } from '@/neo4j/configDbNeo4j'
 
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { name, email, password, phone_number }: userSchema.ICreateUser = req.body
+  const { name, email, password, phone_number }: ICreateUser = req.body
 
   try {
     const existingEmail = await prisma.user.findFirst({
@@ -17,7 +27,6 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
       }
     })
     if (existingEmail) {
-      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
       throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
     }
     const existingPhoneNumber = await prisma.user.findFirst({
@@ -28,14 +37,17 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
     if (existingPhoneNumber) {
       throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
     }
+    const hashedPw = await hash(password, 12)
+
     const newUser = await prisma.user.create({
       data: {
         name: name || null,
         email: email,
-        password: password,
+        password: hashedPw,
         phone_number: phone_number
       }
     })
+    await session.run('MERGE (u:User {id: $id, email: $email})', { id: newUser.id, email: newUser.email })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newUser))
   } catch (error: any) {
@@ -43,83 +55,38 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
   }
 }
 
-export const createStaff = async (req: Request, res: Response, next: NextFunction) => {
-  const { name, email, password, phone_number, role }: userSchema.ICreateStaff = req.body
+export const userLogin = async (req: Request, res: Response, next: NextFunction) => {
+  const { email, password }: IUserLogin = req.body
   try {
-    if (role && STAFF_ROLE.includes(role) === false) {
-      throw new AppError('BAD_REQUEST', 'INVALID_STAFF_ROLE')
-    }
-    const existingEmail = await prisma.staff.findFirst({
+    const user = await prisma.user.findUnique({
       where: {
         email: email
       }
     })
-    if (existingEmail) {
-      throw new AppError('BAD_REQUEST', 'EMAIL_EXISTED')
-    }
-    const existingPhoneNumber = await prisma.staff.findFirst({
-      where: {
-        phone_number: phone_number
-      }
-    })
-    if (existingPhoneNumber) {
-      throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
-    }
-    await prisma.staff.create({
-      data: {
-        name: name,
-        email: email,
-        password: password,
-        phone_number: phone_number,
-        role: role
-      }
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
-  } catch (error: any) {
-    next(error)
-  }
-}
 
-export const userLogin = async (req: Request, res: Response, next: NextFunction) => {
-  const userLoginInfo: userSchema.IUserLogin = req.body
-  try {
-    const user = await prisma.user.findUnique({
-      where: {
-        email: userLoginInfo.email,
-        password: userLoginInfo.password
-      }
-    })
     if (!user) {
       throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
     }
-    const token = createJSONToken(user.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
-  } catch (error: any) {
-    next(error)
-  }
-}
+    const isPassword = await compare(password, user.password)
 
-export const staffLogin = async (req: Request, res: Response, next: NextFunction) => {
-  const staffLoginInfo: userSchema.IStaffLogin = req.body
-  try {
-    const staff = await prisma.staff.findUnique({
-      where: {
-        email: staffLoginInfo.email,
-        password: staffLoginInfo.password
-      }
-    })
-    if (!staff) {
-      throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
+    if (!isPassword) {
+      throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
     }
-    const token = createJSONToken(staff.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
+
+    const token = createJSONToken(user.id)
+    return res.status(200).json(
+      resultTemplate('SUCCESS', 'SUCCESS', {
+        token: token,
+        user: { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number }
+      })
+    )
   } catch (error: any) {
     next(error)
   }
 }
 
 export const createRecipientInformation = async (req: Request, res: Response, next: NextFunction) => {
-  const recipientInfo: userSchema.ICreateRecipientInformation = req.body
+  const recipientInfo: ICreateRecipientInformation = req.body
   const user = req.user
   try {
     if (!user) throw new AppError('BAD_REQUEST', 'UNAUTHORIZED')
@@ -160,7 +127,7 @@ export const getRecipientOfUser = async (req: Request, res: Response, next: Next
 }
 
 export const updateRecipientInformation = async (req: Request, res: Response, next: NextFunction) => {
-  const newInfomation: userSchema.IUpdateRecipientInformation = req.body
+  const newInfomation: IUpdateRecipientInformation = req.body
   const user = req.user
   try {
     const recipientInfo = await prisma.recipient_information.findFirst({
@@ -203,7 +170,7 @@ export const updateRecipientInformation = async (req: Request, res: Response, ne
 }
 
 export const removeRecipientInformation = async (req: Request, res: Response, next: NextFunction) => {
-  const { id_recipient } = req.query as userSchema.IRemoveRecipientInformation
+  const { id_recipient } = req.query as IRemoveRecipientInformation
   const user = req.user
   try {
     const recipientInfo = await prisma.recipient_information.findFirst({

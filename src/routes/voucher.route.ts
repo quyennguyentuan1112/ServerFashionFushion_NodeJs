@@ -2,18 +2,34 @@ import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
 import { validateAdmin } from '@/middlewares/admin.middlewate'
 import { validateUser } from '@/middlewares/user.middleware'
-import * as voucherController from '@/controllers/voucher.controller'
-import * as voucherSchema from '@/schema/voucher.schema'
-
-
-
+import {
+  createVoucher,
+  deleteVoucher,
+  getAllVoucher,
+  updateUserOwnVoucher,
+  updateVoucherInfo,
+  updateVoucherRange,
+  userGetAllVoucher
+} from '@/controllers/voucher.controller'
+import {
+  createVoucherSchema,
+  deleteVoucherSchema,
+  updateUserOwnVoucherSchema,
+  updateVoucherInfoSchema,
+  updateVoucherRangeSchema
+} from '@/schema/voucher.schema'
 
 const router = express.Router()
 
 const VoucherRoute = (app: Express) => {
-    router.get('/', validateAdmin, voucherController.getAllVoucher)
-    router.post('/',validateAdmin ,validate({schema: voucherSchema.createVoucher, part: "body"}), voucherController.createVoucher)
-    return app.use('/voucher', router)
+  router.get('/', getAllVoucher)
+  router.post('/', validate({ schema: createVoucherSchema, part: 'body' }), createVoucher)
+  router.get('/user', validateUser, userGetAllVoucher)
+  router.delete('/', validate({ schema: deleteVoucherSchema, part: 'query' }), deleteVoucher)
+  router.patch('/update-info', validate({ schema: updateVoucherInfoSchema, part: 'body' }), updateVoucherInfo)
+  router.patch('/update-range', validate({ schema: updateVoucherRangeSchema, part: 'body' }), updateVoucherRange)
+  router.patch('/user', validate({ schema: updateUserOwnVoucherSchema, part: 'body' }), updateUserOwnVoucher)
+  return app.use('/voucher', router)
 }
 
 export default VoucherRoute
