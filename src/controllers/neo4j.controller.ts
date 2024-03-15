@@ -1,16 +1,80 @@
+import { AppError } from '@/config/appError'
+import prisma from '@/libs/prisma'
 import { session } from '@/neo4j/configDbNeo4j'
+import {
+  IAddToCart,
+  IAddToWish,
+  IAddViewedProduct,
+  IDeleteFromCart,
+  IDeleteFromWish,
+  IUpdateToCart
+} from '@/schema/neo4j.schema'
+import { resultTemplate } from '@/utils/result-template'
+import dayjs from 'dayjs'
 import { NextFunction, Request, Response } from 'express'
 
 export const getFromCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // const data =  await session.run('MATCH (u:User {id: $id})-[:CART]->(p:Product) RETURN p', { id: req.user.id })
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const data = await session.run(
+      'MATCH (u:User {id: 5})-[r:IN_CART]->(v:Variant) RETURN v  ORDER BY r.created_at DESC',
+      { id: user.id }
+    )
+    const variants_id = data.records.map((record) => record.get('v').properties.id)
+    const result: any[] = []
+    for (let i = 0; i < variants_id.length; i++) {
+      const variant = await prisma.variant.findUnique({
+        select: {
+          id: true,
+          color_id: true,
+          price_export: true,
+          price_sale: true,
+          remain_quantity: true,
+          product_id: true,
+          product: {
+            select: {
+              name: true,
+              product_image: {
+                select: {
+                  image: true,
+                  color_id: true
+                }
+              }
+            }
+          }
+        },
+        where: {
+          id: variants_id[i]
+        }
+      })
+      if (variant) {
+        variant.product.product_image = variant.product.product_image.filter(
+          (image) => image.color_id === variant.color_id
+        )
+      }
+      result.push(variant)
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
   }
 }
 
-export const updateFromCart = async (req: Request, res: Response, next: NextFunction) => {
+export const updateToCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const { quantity, variant_id } = req.body as IUpdateToCart
+    await session.run(
+      'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) SET r.quantity = $quantity RETURN r',
+      { user_id: user.id, variant_id: variant_id, quantity: quantity }
+    )
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
   }
@@ -18,13 +82,202 @@ export const updateFromCart = async (req: Request, res: Response, next: NextFunc
 
 export const addToCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = req.user
+    const { quantity, variant_id } = req.body as IAddToCart
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const existed = await session.run(
+      'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) RETURN r',
+      { user_id: user.id, variant_id }
+    )
+    if (existed.records.length > 0) {
+      await session.run(
+        'MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) SET r.quantity = r.quantity + $quantity, r.created_at = $created_at',
+        { user_id: user.id, variant_id: variant_id, quantity: quantity, created_at: dayjs().unix() }
+      )
+    } else {
+      await session.run(
+        'MATCH (u:User {id: $user_id}) MATCH (v:Variant {id: $variant_id}) MERGE (u)-[r:IN_CART {created_at: $created_at, quantity: $quantity}]->(v)',
+        { user_id: user.id, variant_id: variant_id, created_at: dayjs().unix(), quantity: quantity }
+      )
+    }
+
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
   }
 }
 
-export const removeFromCart = async (req: Request, res: Response, next: NextFunction) => {
+export const deleteFromCart = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = req.user
+    const { variant_id } = req.query as IDeleteFromCart
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
+      user_id: user.id,
+      variant_id: parseInt(variant_id)
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getFromWish = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const data = await session.run(
+      'MATCH (u:User {id: 5})-[r:IN_WISH]->(v:Variant) RETURN v  ORDER BY r.created_at DESC',
+      { id: user.id }
+    )
+    const variants_id = data.records.map((record) => record.get('v').properties.id)
+    const result: any[] = []
+    for (let i = 0; i < variants_id.length; i++) {
+      const variant = await prisma.variant.findUnique({
+        select: {
+          id: true,
+          color_id: true,
+          price_export: true,
+          price_sale: true,
+          remain_quantity: true,
+          product_id: true,
+          product: {
+            select: {
+              name: true,
+              product_image: {
+                select: {
+                  image: true,
+                  color_id: true
+                }
+              }
+            }
+          }
+        },
+        where: {
+          id: variants_id[i]
+        }
+      })
+      if (variant) {
+        variant.product.product_image = variant.product.product_image.filter(
+          (image) => image.color_id === variant.color_id
+        )
+      }
+      result.push(variant)
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const addToWish = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const { variant_id } = req.body as IAddToWish
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const existed = await session.run(
+      'MATCH (u:User {id: $user_id})-[r:IN_WISH]->(v:Variant {id: $variant_id}) RETURN r',
+      { user_id: user.id, variant_id }
+    )
+    if (existed.records.length > 0) {
+      throw new AppError('BAD_REQUEST', 'PRODUCT_ALREADY_EXISTED')
+    } else {
+      await session.run(
+        'MATCH (u:User {id: $user_id}) MATCH (v:Variant {id: $variant_id}) MERGE (u)-[r:IN_WISH {created_at: $created_at}]->(v)',
+        { user_id: user.id, variant_id: variant_id, created_at: dayjs().unix() }
+      )
+    }
+
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteFromWish = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const { variant_id } = req.query as IDeleteFromWish
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    await session.run('MATCH (u:User {id: $user_id})-[r:IN_WISH]->(v:Variant {id: $variant_id}) DELETE r', {
+      user_id: user.id,
+      variant_id: parseInt(variant_id)
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getViewedProduct = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const data = await session.run(
+      'MATCH (u:User {id: 5})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC',
+      { id: user.id }
+    )
+    const products_id = data.records.map((record) => record.get('p').properties.id)
+    const result: any[] = []
+    for (let i = 0; i < products_id.length; i++) {
+      const product = await prisma.product.findUnique({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            }
+          }
+        },
+        where: {
+          id: products_id[i]
+        }
+      })
+      result.push(product)
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const addViewedProduct = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { product_id } = req.body as IAddViewedProduct
+    const user = req.user
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const existed = await session.run(
+      'MATCH (u:User {id: $user_id})-[r:VIEWED]->(p:Product {id: $product_id}) RETURN r',
+      { user_id: user.id, product_id }
+    )
+    if (existed.records.length > 0) {
+      await session.run(
+        'MATCH (u:User {id: $user_id})-[r:VIEWED]->(p:Product {id: $product_id}) SET r.count = r.count + $count, r.created_at = $created_at',
+        { user_id: user.id, product_id: product_id, count: 1, created_at: dayjs().unix() }
+      )
+    } else {
+      await session.run(
+        'MATCH (u:User {id: $user_id}) MATCH (p:Product {id: $product_id}) MERGE (u)-[r:VIEWED {created_at: $created_at, count: $count}]->(p)',
+        { user_id: user.id, product_id: product_id, created_at: dayjs().unix(), count: 1 }
+      )
+    }
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
   }
