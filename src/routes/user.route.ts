@@ -16,6 +16,8 @@ import {
   updateRecipientInformation,
   userLogin
 } from '@/controllers/user.controller'
+import { addToCart, deleteFromCart, getFromCart, updateToCart } from '@/controllers/neo4j.controller'
+import { addToCartSchema, deleteFromCartSchema, updateToCartSchema } from '@/schema/neo4j.schema'
 
 const router = express.Router()
 
@@ -40,7 +42,10 @@ const UserRoute = (app: Express) => {
     validate({ schema: removeRecipientInformationSchema, part: 'query' }),
     removeRecipientInformation
   )
-
+  router.get('/cart', getFromCart)
+  router.post('/cart', validate({ schema: addToCartSchema, part: 'body' }), addToCart)
+  router.patch('/cart', validate({ schema: updateToCartSchema, part: 'body' }), updateToCart)
+  router.delete('/cart', validate({ schema: deleteFromCartSchema, part: 'body' }), deleteFromCart)
   return app.use('/user', router)
 }
 
