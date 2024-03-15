@@ -101,3 +101,8 @@ export const updateUserOwnVoucherSchema = Type.Object({
   users_id: Type.Array(Type.Number())
 })
 export type IUpdateUserOwnVoucher = Static<typeof updateUserOwnVoucherSchema>
+
+export const getVoucherDetailSchema = Type.Object({
+  voucher_id: numberSchema
+})
+export type IGetVoucherDetail = Static<typeof getVoucherDetailSchema>
