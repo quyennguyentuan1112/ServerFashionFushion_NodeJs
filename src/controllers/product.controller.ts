@@ -463,7 +463,10 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
         }
       }
     })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { productData }))
+    if (!productData) {
+      throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
+    }
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
   } catch (error: any) {
     next(error)
   }
