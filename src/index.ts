@@ -10,6 +10,7 @@ import { appErrorHandler, errorHandler } from '@/config/errorHandler'
 import CategoryRoute from '@/routes/category.route'
 import { loggingRequest } from './config/loggingRequest'
 import StaffRoute from './routes/staff.route'
+var bodyParser = require('body-parser')
 
 dotenv.config()
 
@@ -17,8 +18,8 @@ const app = express()
 const port = process.env.PORT_BACKEND || 8080
 
 app.use(cors())
-app.use(express.urlencoded({ extended: true }))
-app.use(express.json())
+app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }))
+app.use(bodyParser.json({ limit: '10mb' }))
 
 app.use(loggingRequest)
 CategoryRoute(app)
