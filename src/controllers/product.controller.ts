@@ -331,7 +331,7 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
 }
 
 // export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-//   const file = req.file 
+//   const file = req.file
 //   try {
 //     if (!file) {
 //       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
@@ -532,7 +532,8 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
         product_image: {
           select: {
             id: true,
-            image: true
+            image: true,
+            color_id: true
           }
         },
         variants: {
