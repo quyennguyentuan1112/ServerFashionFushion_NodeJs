@@ -549,9 +549,7 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
     })
     // Lọc ảnh theo Variant_id
     products.map((product) => {
-      product.product_image = product.product_image.filter((item) =>
-        item.color_id === product.variants.length ? product.variants[0].color_id : 0
-      )
+      product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0].color_id)
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
