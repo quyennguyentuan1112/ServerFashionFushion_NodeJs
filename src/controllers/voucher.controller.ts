@@ -6,6 +6,7 @@ import {
   ICreateVoucher,
   ICreateVoucherVariant,
   IDeleteVoucher,
+  IGetVoucherDetail,
   IUpdateUserOwnVoucher,
   IUpdateVoucherInfo,
   IUpdateVoucherRange
@@ -286,6 +287,30 @@ export const updateUserOwnVoucher = async (req: Request, res: Response, next: Ne
       }))
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getVoucherDetail = async (req: Request, res: Response, next: NextFunction) => {
+  const { voucher_id } = req.query as IGetVoucherDetail
+  try {
+    const voucherInfo = await prisma.voucher.findFirst({
+      where: {
+        id: parseInt(voucher_id)
+      },
+      select: {
+        category_apply_voucher: true,
+        product_apply_voucher: true,
+        variant_apply_voucher: true,
+        user_own_voucher: true
+      }
+    })
+
+    if (!voucherInfo) {
+      throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
+    }
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', voucherInfo))
   } catch (error: any) {
     next(error)
   }

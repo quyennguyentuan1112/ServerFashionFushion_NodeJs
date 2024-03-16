@@ -17,6 +17,15 @@ import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
 import { session } from '@/neo4j/configDbNeo4j'
 
+export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const users = await prisma.user.findMany()
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', users))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
   const { name, email, password, phone_number }: ICreateUser = req.body
 
