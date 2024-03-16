@@ -541,10 +541,17 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
           select: {
             id: true,
             price_sale: true,
+            color_id: true,
             price_export: true
           }
         }
       }
+    })
+    // Lọc ảnh theo Variant_id
+    products.map((product) => {
+      product.product_image = product.product_image.filter((item) =>
+        item.color_id === product.variants.length ? product.variants[0].color_id : 0
+      )
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
