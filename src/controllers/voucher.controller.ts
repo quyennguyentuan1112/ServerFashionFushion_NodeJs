@@ -215,17 +215,37 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
     const voucher = await prisma.voucher.findFirst({
       where: {
         id: newVoucherRange.voucher_id
+      },
+      include: {
+        category_apply_voucher: true,
+        product_apply_voucher: true,
+        variant_apply_voucher: true
       }
     })
+
     if (!voucher) {
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
-    if ('variants_id' in newVoucherRange) {
+    if (voucher.category_apply_voucher.length != 0) {
+      await prisma.category_apply_voucher.deleteMany({
+        where: {
+          voucher_id: newVoucherRange.voucher_id
+        }
+      })
+    } else if (voucher.product_apply_voucher.length != 0) {
+      await prisma.product_apply_voucher.deleteMany({
+        where: {
+          voucher_id: newVoucherRange.voucher_id
+        }
+      })
+    } else if (voucher.variant_apply_voucher.length != 0) {
       await prisma.variant_apply_voucher.deleteMany({
         where: {
           voucher_id: newVoucherRange.voucher_id
         }
       })
+    }
+    if ('variants_id' in newVoucherRange) {
       await prisma.variant_apply_voucher.createMany({
         data: newVoucherRange.variants_id.map((variant_id) => ({
           variant_id: variant_id,
@@ -233,12 +253,6 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
         }))
       })
     } else if ('products_id' in newVoucherRange) {
-      await prisma.product_apply_voucher.deleteMany({
-        where: {
-          voucher_id: newVoucherRange.voucher_id
-        }
-      })
-
       await prisma.product_apply_voucher.createMany({
         data: newVoucherRange.products_id.map((products_id) => ({
           product_id: products_id,
@@ -246,11 +260,6 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
         }))
       })
     } else if ('categories_id' in newVoucherRange) {
-      await prisma.category_apply_voucher.deleteMany({
-        where: {
-          voucher_id: newVoucherRange.voucher_id
-        }
-      })
       await prisma.category_apply_voucher.createMany({
         data: newVoucherRange.categories_id.map((category_id) => ({
           category_id: category_id,

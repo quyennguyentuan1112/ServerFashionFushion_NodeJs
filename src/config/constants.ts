@@ -37,7 +37,9 @@ export const MESSAGE = {
   VOUCHER_NOT_FOUND: 'Voucher not found',
   PRODUCT_NOT_EXISTED: 'Product not existed',
   VARIANT_NOT_EXISTED: 'Variant not existed',
-  PRODUCT_ALREADY_EXISTED: 'Product already existed'
+  PRODUCT_ALREADY_EXISTED: 'Product already existed',
+  RECIPIENT_NOT_FOUND: 'Recipient not found',
+  INVALID_VOUCHER: 'Invalid voucher'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
