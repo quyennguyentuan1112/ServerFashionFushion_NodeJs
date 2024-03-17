@@ -12,4 +12,10 @@ ssh root@14.225.205.144
 
 p2KIczOdA4CP
 
-sudo gitlab-runner register -n --url https://gitlab.com --registration-token glrt--17tBPpj5i5EAat-PDmE --executor docker --description "Deployment Runner" --docker-image "docker:stable" --tag-list deployment --docker-privileged
+ssh root@14.225.205.144
+cd fashion-fushion-nodejs
+git pull
+npm install
+npm run prisma:migrate
+npm run build
+pm2 restart 0

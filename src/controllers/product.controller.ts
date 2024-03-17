@@ -331,7 +331,7 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
 }
 
 // export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-//   const file = req.file 
+//   const file = req.file
 //   try {
 //     if (!file) {
 //       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
@@ -463,7 +463,10 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
         }
       }
     })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { productData }))
+    if (!productData) {
+      throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
+    }
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
   } catch (error: any) {
     next(error)
   }
@@ -532,7 +535,8 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
         product_image: {
           select: {
             id: true,
-            image: true
+            image: true,
+            color_id: true
           }
         },
         variants: {
@@ -540,10 +544,15 @@ export const getNewProduct = async (req: Request, res: Response, next: NextFunct
           select: {
             id: true,
             price_sale: true,
+            color_id: true,
             price_export: true
           }
         }
       }
+    })
+    // Lọc ảnh theo Variant_id
+    products.map((product) => {
+      product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0].color_id)
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
