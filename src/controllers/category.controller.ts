@@ -56,7 +56,8 @@ export const getCategory = async (req: Request, res: Response, next: NextFunctio
         },
         where: {
           parent_category_id: null
-        }
+        },
+        orderBy: { id: 'asc' }
       })
       return res.json(resultTemplate('SUCCESS', 'SUCCESS', category))
     }
