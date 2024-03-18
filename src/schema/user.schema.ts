@@ -64,3 +64,5 @@ export const removeRecipientInformationSchema = Type.Object({
 })
 
 export type IRemoveRecipientInformation = Static<typeof removeRecipientInformationSchema>
+
+

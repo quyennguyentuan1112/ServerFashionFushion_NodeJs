@@ -1,6 +1,7 @@
 import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
 import { validateUser } from '@/middlewares/user.middleware'
+import { uploadImage } from './../services/s3.service'
 import {
   createRecipientInformationSchema,
   createUserSchema,
@@ -46,6 +47,7 @@ const UserRoute = (app: Express) => {
 
   router.use(validateUser)
   router.get('/recipient', getRecipientOfUser)
+  // router.patch('/updateImageUser', uploadImage('user', 1).array('image'), )
   router.post(
     '/recipient',
     validate({ schema: createRecipientInformationSchema, part: 'body' }),
