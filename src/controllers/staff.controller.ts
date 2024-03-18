@@ -1,6 +1,7 @@
 import { AppError } from '@/config/appError'
 import { STAFF_ROLE } from '@/config/constants'
 import prisma from '@/libs/prisma'
+import { IDeleteUser, IGetUserDetail } from '@/schema/staff.schema'
 import { ICreateStaff, IStaffLogin } from '@/schema/user.schema'
 import { createJSONToken } from '@/utils/jwt'
 import { resultTemplate } from '@/utils/result-template'
@@ -60,6 +61,45 @@ export const createStaff = async (req: Request, res: Response, next: NextFunctio
         password: hashedPw,
         phone_number: phone_number,
         role: role
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getUserDetail = async (req: Request, res: Response, next: NextFunction) => {
+  const {user_id} = req.query as IGetUserDetail
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: parseInt(user_id)
+      }
+    })
+    if (!user) {
+      throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
+    }
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', user))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const deleteUser = async (req: Request, res: Response, next: NextFunction) => {
+  const {user_id} = req.query as IDeleteUser
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: parseInt(user_id)
+      }
+    })
+    if (!user) {
+      throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
+    }
+    await prisma.user.delete({
+      where: {
+        id: parseInt(user_id)
       }
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))

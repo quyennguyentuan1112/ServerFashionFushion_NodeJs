@@ -39,7 +39,6 @@ import {
   updateVariant
 } from '@/controllers/product.controller'
 const router = express.Router()
-const upload = multer({ dest: 'uploads/' });
 
 const ProductRoute = (app: Express) => {
   router.post('/', validate({ schema: createProductSchema, part: 'body' }), createProduct)
