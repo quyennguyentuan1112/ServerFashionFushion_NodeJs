@@ -20,7 +20,7 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const data = await session.run(
-      'MATCH (u:User {id: 5})-[r:IN_CART]->(v:Variant) RETURN v  ORDER BY r.created_at DESC',
+      'MATCH (u:User {id: $id})-[r:IN_CART]->(v:Variant) RETURN v ORDER BY r.created_at DESC',
       { id: user.id }
     )
     const variants_id = data.records.map((record) => record.get('v').properties.id)
