@@ -23,3 +23,15 @@ export const createOrderSchema = Type.Object({
     }))
 })
 export type ICreateOrder = Static<typeof createOrderSchema>
+
+export const getOrderDetailSchema = Type.Object({
+  order_id: numberSchema,
+})
+export type IGetOrderDetail = Static<typeof getOrderDetailSchema>
+
+export const updateOrderStateSchema = Type.Object({
+  order_id: numberSchema,
+  new_state: Type.String()
+})
+export type IUpdateOrderState = Static<typeof updateOrderStateSchema>
+
