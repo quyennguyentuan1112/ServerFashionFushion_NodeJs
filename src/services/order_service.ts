@@ -1,0 +1,63 @@
+import prisma from '@/libs/prisma'
+import dayjs from 'dayjs'
+
+
+export const getOrderWithStateService = async (state: string, user_id: number) => {
+  try {
+    let result = await prisma.order.findMany({
+      where: {
+        recipient_information: {
+          user_id: user_id
+        },
+        state: state
+      },
+      orderBy: {
+        created_at: 'desc'
+      },
+      include: {
+        recipient_information: true,
+        shipping_method: true,
+        order_detail: {
+          take: 1,
+          select: {
+            quantity: true,
+            price: true,
+            variant: {
+              select: {
+                size: true,
+                product: {
+                  select: {
+                    id: true,
+                    name: true
+                  }
+                },
+                color: {
+                  select: {
+                    id: true,
+                    name: true
+                  }
+                }
+              }
+            }
+          }
+        },
+        payment_method: true
+      }
+    })
+    let resultFinal = result.map(async (order) => {
+        const image = await prisma.product_image.findFirst({
+          where: {
+            product_id: order.order_detail[0].variant.product.id,
+            color_id: order.order_detail[0].variant.color.id
+          },
+          select: {
+            image: true
+          }
+        })
+        return { ...order, image: image }
+    })
+    return resultFinal
+  } catch (error: any) {
+    throw new Error('Error occurred while query order');
+  }
+}
