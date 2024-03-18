@@ -20,10 +20,11 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const data = await session.run(
-      'MATCH (u:User {id: $id})-[r:IN_CART]->(v:Variant) RETURN v ORDER BY r.created_at DESC',
+      'MATCH (u:User {id: $id})-[r:IN_CART]->(v:Variant) RETURN v, r ORDER BY r.created_at DESC',
       { id: user.id }
     )
     const variants_id = data.records.map((record) => record.get('v').properties.id)
+    const quantities = data.records.map((record) => record.get('r').properties.quantity)
     const result: any[] = []
     for (let i = 0; i < variants_id.length; i++) {
       const variant = await prisma.variant.findUnique({
@@ -55,7 +56,7 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
           (image) => image.color_id === variant.color_id
         )
       }
-      result.push(variant)
+      result.push({ ...variant, quantity: quantities[i] })
     }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
