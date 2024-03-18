@@ -34,6 +34,7 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
           price_export: true,
           price_sale: true,
           remain_quantity: true,
+          size: true,
           product_id: true,
           product: {
             select: {
