@@ -43,6 +43,7 @@ export const MESSAGE = {
   ORDER_NOT_FOUND: 'Order not found',
   ORDER_WAS_CANCELLED: 'Order was cancelled',
   ORDER_IS_COMPLETED: 'Order was completed',
+  VARIANT_NOT_ENOUGH: 'Variant not enough'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

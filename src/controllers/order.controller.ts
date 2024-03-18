@@ -33,7 +33,7 @@ export const preOrderInfo = async (req: Request, res: Response, next: NextFuncti
 export const getVoucherPreOrder = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
   const now = dayjs()
-  
+
   try {
     const voucher = await prisma.voucher.findMany({
       where: {
@@ -78,6 +78,21 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
     if (!checkRecipient) {
       throw new AppError('BAD_REQUEST', 'RECIPIENT_NOT_FOUND')
     }
+
+    orderInfomation.variant_order.map(async (item) => {
+      const checkVariant = await prisma.variant.findFirst({
+        where: {
+          remain_quantity: {
+            gte: item.quantity
+          },
+          id: item.variant_id
+        }
+      })
+      if (!checkVariant) {
+        throw new AppError('BAD_REQUEST', 'VARIANT_NOT_ENOUGH')
+      }
+    })
+
     if (orderInfomation.voucher_id != 0) {
       const checkVoucher = await prisma.voucher.findFirst({
         where: {
@@ -132,6 +147,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
 
     //create orderDetail and update variant quantity
     orderInfomation.variant_order.map(async (item) => {
+      
       await prisma.order_detail.create({
         data: {
           quantity: item.quantity,
@@ -206,18 +222,22 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
         }
       }
     })
-    let resultFinal = result.map(async (item) => {
+    if (!result) {
+      return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+    }
+    let resultFinal = await Promise.all (result.map(async (item) => {
       const image = await prisma.product_image.findFirst({
         where: {
           product_id: item.variant.product.id,
           color_id: item.variant.color.id
         },
+        take: 1,
         select: {
           image: true
         }
       })
-      return { ...item, image: image}
-    })
+      return { ...item, image: image }
+    }))
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', resultFinal))
   } catch (error: any) {
     next(error)
@@ -225,7 +245,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
 }
 
 export const updateOrderStateAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  const {order_id, new_state} = req.query as IUpdateOrderState
+  const { order_id, new_state } = req.query as IUpdateOrderState
   try {
     const checkOrder = await prisma.order.findFirst({
       where: {
@@ -234,14 +254,17 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
     })
     if (!checkOrder) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
-    } 
+    }
     if (checkOrder.state === ORDER_STATE.CANCEL) {
       throw new AppError('BAD_REQUEST', 'ORDER_WAS_CANCELLED')
     }
     if (checkOrder.state === ORDER_STATE.DONE) {
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
-    if (checkOrder.state === ORDER_STATE.WAITING && (new_state === ORDER_STATE.CONFIRM || new_state === ORDER_STATE.CANCEL)) {
+    if (
+      checkOrder.state === ORDER_STATE.WAITING &&
+      (new_state === ORDER_STATE.CONFIRM || new_state === ORDER_STATE.CANCEL)
+    ) {
       await prisma.order.update({
         where: {
           id: checkOrder.id
@@ -278,7 +301,7 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
 }
 
 export const updateOrderStateUser = async (req: Request, res: Response, next: NextFunction) => {
-  const {order_id, new_state} = req.query as IUpdateOrderState
+  const { order_id, new_state } = req.query as IUpdateOrderState
   const user = req.user
   try {
     const checkOrder = await prisma.order.findFirst({
@@ -291,7 +314,7 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
     })
     if (!checkOrder) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
-    } 
+    }
     if (checkOrder.state === ORDER_STATE.CANCEL) {
       throw new AppError('BAD_REQUEST', 'ORDER_WAS_CANCELLED')
     }

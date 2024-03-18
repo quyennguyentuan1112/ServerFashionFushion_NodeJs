@@ -22,7 +22,7 @@ const VoucherRoute = (app: Express) => {
   router.get('/user', validateUser, getOrderOfUser)
   router.get('/detail', validateUser, validate({ schema: getOrderDetailSchema, part: 'query' }), getOrderDetail)
   router.patch('/state-user', validateUser, validate({schema: updateOrderStateSchema, part: 'query'}), updateOrderStateUser)
-  router.patch('/state-admin', validateAdmin, validate({schema: updateOrderStateSchema, part: 'query'}), updateOrderStateAdmin)
+  router.patch('/state-admin', validate({schema: updateOrderStateSchema, part: 'query'}), updateOrderStateAdmin)
 
   return app.use('/order', router)
 }

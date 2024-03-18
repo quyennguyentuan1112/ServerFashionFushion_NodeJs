@@ -1,7 +1,6 @@
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
 
-
 export const getOrderWithStateService = async (state: string, user_id: number) => {
   try {
     let result = await prisma.order.findMany({
@@ -44,8 +43,10 @@ export const getOrderWithStateService = async (state: string, user_id: number) =
         payment_method: true
       }
     })
-    let resultFinal = result.map(async (order) => {
-        const image = await prisma.product_image.findFirst({
+
+    let resultFinal = await Promise.all(result.map(async (order) => {
+      if (order.order_detail.length == 1) {
+        let image = await prisma.product_image.findFirst({
           where: {
             product_id: order.order_detail[0].variant.product.id,
             color_id: order.order_detail[0].variant.color.id
@@ -54,10 +55,14 @@ export const getOrderWithStateService = async (state: string, user_id: number) =
             image: true
           }
         })
+        
         return { ...order, image: image }
-    })
+      }
+      return {...order}
+    }))
+    
     return resultFinal
   } catch (error: any) {
-    throw new Error('Error occurred while query order');
+    throw new Error('Error occurred while query order')
   }
 }
