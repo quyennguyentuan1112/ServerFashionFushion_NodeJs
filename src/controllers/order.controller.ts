@@ -3,10 +3,10 @@ import { AppError } from '@/config/appError'
 import { resultTemplate } from '@/utils/result-template'
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
-import { ICreateOrder, IGetOrderDetail, IUpdateOrderState } from '@/schema/order.schema'
+import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderState } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
 import { or } from 'ajv/dist/compile/codegen'
-import { getOrderWithStateService } from '@/services/order_service'
+import { getAllOrderService, getOrderWithStateService } from '@/services/order_service'
 
 export const preOrderInfo = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
@@ -147,7 +147,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
 
     //create orderDetail and update variant quantity
     orderInfomation.variant_order.map(async (item) => {
-      
       await prisma.order_detail.create({
         data: {
           quantity: item.quantity,
@@ -225,19 +224,21 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
     if (!result) {
       return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
     }
-    let resultFinal = await Promise.all (result.map(async (item) => {
-      const image = await prisma.product_image.findFirst({
-        where: {
-          product_id: item.variant.product.id,
-          color_id: item.variant.color.id
-        },
-        take: 1,
-        select: {
-          image: true
-        }
+    let resultFinal = await Promise.all(
+      result.map(async (item) => {
+        const image = await prisma.product_image.findFirst({
+          where: {
+            product_id: item.variant.product.id,
+            color_id: item.variant.color.id
+          },
+          take: 1,
+          select: {
+            image: true
+          }
+        })
+        return { ...item, image: image }
       })
-      return { ...item, image: image }
-    }))
+    )
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', resultFinal))
   } catch (error: any) {
     next(error)
@@ -343,6 +344,41 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getAllOrder = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const waiting = await getAllOrderService(ORDER_STATE.WAITING)
+    const confirm = await getAllOrderService(ORDER_STATE.CONFIRM)
+    const shipping = await getAllOrderService(ORDER_STATE.SHIPPING)
+    const done = await getAllOrderService(ORDER_STATE.DONE)
+    const cancel = await getAllOrderService(ORDER_STATE.CANCEL)
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.query as IGetOrderOfUserFromAdmin
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: parseInt(user_id)
+      }
+    })
+    if (!user) {
+      throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
+    }
+    const waiting = await getOrderWithStateService(ORDER_STATE.WAITING, user.id)
+    const confirm = await getOrderWithStateService(ORDER_STATE.CONFIRM, user.id)
+    const shipping = await getOrderWithStateService(ORDER_STATE.SHIPPING, user.id)
+    const done = await getOrderWithStateService(ORDER_STATE.DONE, user.id)
+    const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user.id)
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
   } catch (error: any) {
     next(error)
   }

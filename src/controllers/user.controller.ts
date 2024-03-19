@@ -16,6 +16,7 @@ import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
 import { session } from '@/neo4j/configDbNeo4j'
+import dayjs from 'dayjs'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -66,6 +67,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
 export const userLogin = async (req: Request, res: Response, next: NextFunction) => {
   const { email, password }: IUserLogin = req.body
+  const now = dayjs()
   try {
     const user = await prisma.user.findUnique({
       where: {
@@ -81,6 +83,15 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     if (!isPassword) {
       throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
     }
+
+    await prisma.user.update({
+      where: {
+        id: user.id
+      },
+      data: {
+        last_login_at: now.toDate()
+      }
+    })
 
     const token = createJSONToken(user.id)
     return res.status(200).json(
@@ -201,3 +212,12 @@ export const removeRecipientInformation = async (req: Request, res: Response, ne
     next(error)
   }
 }
+
+// export const updateImageUser = (req: Request, res: Response, next: NextFunction) => {
+//   const file = req.files as Express.MulterS3.File[]
+//   try {
+    
+//   } catch (error: any) {
+//     next(error)
+//   }
+// }

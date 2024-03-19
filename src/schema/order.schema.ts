@@ -35,3 +35,7 @@ export const updateOrderStateSchema = Type.Object({
 })
 export type IUpdateOrderState = Static<typeof updateOrderStateSchema>
 
+export const getOrderOfUserFromAdminSchema = Type.Object({
+  user_id: numberSchema
+})
+export type IGetOrderOfUserFromAdmin = Static<typeof getOrderOfUserFromAdminSchema>
