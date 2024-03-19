@@ -19,3 +19,5 @@ npm install
 npm run prisma:migrate
 npm run build
 pm2 restart 0
+
+uvicorn main:app --reload
