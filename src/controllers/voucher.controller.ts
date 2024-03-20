@@ -351,9 +351,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
       where: {
         id: parseInt(voucher_id)
       },
-      select: {
-        id: true,
-        type: true,
+      include: {
         user_own_voucher: {
           select: {
             id: true,
