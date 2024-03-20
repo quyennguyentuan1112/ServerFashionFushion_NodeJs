@@ -13,6 +13,9 @@ export const appErrorHandler = (err: any, req: Request, res: Response, next: Nex
 }
 
 export const errorHandler = (err: any, req: Request, res: Response, _next: NextFunction) => {
+  if (err.message === 'jwt expired') {
+    return res.status(CODE.UNAUTHORIZED).json(resultTemplate('UNAUTHORIZED', 'UNAUTHORIZED'))
+  }
   logger.error(err)
   return res
     .status(CODE.INTERNAL_SERVER_ERROR)
