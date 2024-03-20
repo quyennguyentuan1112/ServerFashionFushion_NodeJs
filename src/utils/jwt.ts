@@ -3,7 +3,7 @@ import { sign, verify } from 'jsonwebtoken'
 const JWT_KEY = process.env.JWT_KEY || 'secret'
 
 export function createJSONToken(id: number) {
-  return sign({ id }, JWT_KEY, { expiresIn: '1d' })
+  return sign({ id }, JWT_KEY, { expiresIn: '7d' })
 }
 
 export function validateJSONToken(token: string) {
