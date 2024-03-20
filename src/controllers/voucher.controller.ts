@@ -12,6 +12,7 @@ import {
   IUpdateVoucherRange
 } from '@/schema/voucher.schema'
 import dayjs from 'dayjs'
+import { VOUCHER_TYPE } from '@/config/constants'
 
 export const getAllVoucher = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -30,9 +31,12 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
   try {
     const now = dayjs()
     if (
-      !now.isBefore(dayjsExpiredAt) &&
-      !dayjsStartedAt.isBefore(dayjsExpiredAt) &&
-      createInfo.min_price_apply <= createInfo.max_price
+      now.isAfter(dayjsExpiredAt) ||
+      dayjsStartedAt.isAfter(dayjsExpiredAt) ||
+      createInfo.min_price_apply <= createInfo.max_price ||
+      (('categories_id' in createInfo && createInfo.type != VOUCHER_TYPE.CATEGORY ) || 
+      ('products_id' in createInfo && createInfo.type != VOUCHER_TYPE.PRODUCT ) ||
+      ('variants_id' in createInfo && createInfo.type != VOUCHER_TYPE.VARIANT ))
     ) {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
@@ -44,7 +48,8 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
         min_price_apply: createInfo.min_price_apply,
         started_at: dayjsStartedAt.toDate(),
         percent_discount: createInfo.percent_discount,
-        quantity: createInfo.quantity
+        remaining_quantity: createInfo.remaining_quantity,
+        type: createInfo.type
       }
     })
 
@@ -105,6 +110,9 @@ export const userGetAllVoucher = async (req: Request, res: Response, next: NextF
           },
           expired_at: {
             gte: now.toDate()
+          },
+          remaining_quantity: {
+            gt: 0
           }
         }
       },
@@ -132,19 +140,19 @@ export const deleteVoucher = async (req: Request, res: Response, next: NextFunct
       }
     })
     if (voucher) {
-      if (voucher.category_apply_voucher.length > 0) {
+      if (voucher.type == VOUCHER_TYPE.CATEGORY) {
         await prisma.category_apply_voucher.deleteMany({
           where: {
             voucher_id: parseInt(voucher_id)
           }
         })
-      } else if (voucher.product_apply_voucher.length > 0) {
+      } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
         await prisma.product_apply_voucher.deleteMany({
           where: {
             voucher_id: parseInt(voucher_id)
           }
         })
-      } else if (voucher.variant_apply_voucher.length > 0) {
+      } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
         await prisma.variant_apply_voucher.deleteMany({
           where: {
             voucher_id: parseInt(voucher_id)
@@ -181,6 +189,14 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
   const dayjsStartedAt = dayjs.unix(newInfo.started_at)
   const dayjsExpiredAt = dayjs.unix(newInfo.expired_at)
   try {
+    const voucher = await prisma.voucher.findFirst({
+      where: {
+        id: newInfo.voucher_id
+      }
+    })
+    if (!voucher) {
+      throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
+    }
     const now = dayjs()
     if (
       !now.isBefore(dayjsExpiredAt) &&
@@ -188,6 +204,27 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
       newInfo.min_price_apply <= newInfo.max_price
     ) {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
+    if (newInfo.type != voucher.type) {
+      if (voucher.type == VOUCHER_TYPE.CATEGORY) {
+        await prisma.category_apply_voucher.deleteMany({
+          where: {
+            voucher_id: voucher.id
+          }
+        })
+      } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
+        await prisma.product_apply_voucher.deleteMany({
+          where: {
+            voucher_id: voucher.id
+          }
+        })
+      } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
+        await prisma.variant_apply_voucher.deleteMany({
+          where: {
+            voucher_id: voucher.id
+          }
+        })
+      }
     }
     await prisma.voucher.update({
       where: {
@@ -198,9 +235,10 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
         name: newInfo.name,
         started_at: dayjsStartedAt.toDate(),
         expired_at: dayjsExpiredAt.toDate(),
-        quantity: newInfo.quantity,
+        remaining_quantity: newInfo.remaining_quantity,
         min_price_apply: newInfo.min_price_apply,
-        percent_discount: newInfo.percent_discount
+        percent_discount: newInfo.percent_discount,
+        type: newInfo.type
       }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
@@ -215,30 +253,25 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
     const voucher = await prisma.voucher.findFirst({
       where: {
         id: newVoucherRange.voucher_id
-      },
-      include: {
-        category_apply_voucher: true,
-        product_apply_voucher: true,
-        variant_apply_voucher: true
       }
     })
 
     if (!voucher) {
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
-    if (voucher.category_apply_voucher.length != 0) {
+    if (voucher.type == VOUCHER_TYPE.CATEGORY) {
       await prisma.category_apply_voucher.deleteMany({
         where: {
           voucher_id: newVoucherRange.voucher_id
         }
       })
-    } else if (voucher.product_apply_voucher.length != 0) {
+    } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
       await prisma.product_apply_voucher.deleteMany({
         where: {
           voucher_id: newVoucherRange.voucher_id
         }
       })
-    } else if (voucher.variant_apply_voucher.length != 0) {
+    } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
       await prisma.variant_apply_voucher.deleteMany({
         where: {
           voucher_id: newVoucherRange.voucher_id
@@ -289,12 +322,22 @@ export const updateUserOwnVoucher = async (req: Request, res: Response, next: Ne
         voucher_id: newInfo.voucher_id
       }
     })
-    await prisma.user_own_voucher.createMany({
-      data: newInfo.users_id.map((user_id) => ({
-        user_id: user_id,
-        voucher_id: newInfo.voucher_id
-      }))
-    })
+    if (newInfo.users_id) {
+      await prisma.user_own_voucher.createMany({
+        data: newInfo.users_id.map((user_id) => ({
+          user_id: user_id,
+          voucher_id: newInfo.voucher_id
+        }))
+      })
+    } else {
+      const allUser = await prisma.user.findMany()
+      await prisma.user_own_voucher.createMany({
+        data: allUser.map((user) => ({
+          user_id: user.id,
+          voucher_id: newInfo.voucher_id
+        }))
+      })
+    }
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -309,17 +352,91 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
         id: parseInt(voucher_id)
       },
       select: {
-        category_apply_voucher: true,
-        product_apply_voucher: true,
-        variant_apply_voucher: true,
-        user_own_voucher: true
+        id: true,
+        type: true,
+        user_own_voucher: {
+          select: {
+            id: true,
+            status: true,
+            voucher_id: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                phone_number: true
+              }
+            }
+          }
+        }
       }
     })
-
     if (!voucherInfo) {
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', voucherInfo))
+    if (voucherInfo.type == VOUCHER_TYPE.CATEGORY) {
+      const categoryLists = await prisma.category_apply_voucher.findMany({
+        where: {
+          voucher_id: voucherInfo.id
+        },
+        select: {
+          id: true,
+          voucher_id: true,
+          category: {
+            select: {
+              id: true,
+              name: true,
+              child_categories: true,
+              parent_category: true
+            }
+          }
+        }
+      })
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, categoryLists }))
+    } else if (voucherInfo.type == VOUCHER_TYPE.PRODUCT) {
+      const productLists = await prisma.product_apply_voucher.findMany({
+        where: {
+          voucher_id: voucherInfo.id
+        },
+        select: {
+          id: true,
+          voucher_id: true,
+          product: {
+            select: {
+              id: true,
+              name: true
+            }
+          }
+        }
+      })
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, productLists }))
+    } else if (voucherInfo.type == VOUCHER_TYPE.VARIANT) {
+      const variantLists = await prisma.variant_apply_voucher.findMany({
+        where: {
+          voucher_id: voucherInfo.id
+        },
+        select: {
+          id: true,
+          voucher_id: true,
+          variant: {
+            select: {
+              id: true,
+              size: true,
+              color: true
+            }
+          }
+        }
+      })
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, variantLists }))
+    } else {
+      const allLists = await prisma.product.findMany({
+        select: {
+          id: true,
+          name: true
+        }
+      })
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, allLists }))
+    }
   } catch (error: any) {
     next(error)
   }

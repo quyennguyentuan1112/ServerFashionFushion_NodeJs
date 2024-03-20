@@ -78,10 +78,12 @@ model Voucher {
   created_at             DateTime                 @default(now())
   started_at             DateTime
   expired_at             DateTime
-  quantity               Int
+  remaining_quantity     Int
+  used_quantity          Int                      @default(0)
   max_price              Int
   min_price_apply        Int
   percent_discount       Int
+  type                   String                   @default("ALL")
   category_apply_voucher Category_apply_voucher[]
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
@@ -208,6 +210,7 @@ model Review {
   image           String?
   content         String?
   created_at      DateTime     @default(now())
+  is_disable      Boolean      @default(false)
   user_id         Int
   order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
@@ -226,7 +229,7 @@ model Product_apply_voucher {
   id         Int     @id @default(autoincrement())
   product_id Int
   voucher_id Int
-  category   Product @relation(fields: [product_id], references: [id])
+  product   Product @relation(fields: [product_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
 

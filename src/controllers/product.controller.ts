@@ -20,7 +20,7 @@ import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
 import axios, { AxiosError } from 'axios'
-import { deleteFilesImage, uploadFilesImage } from '@/services/product.service'
+import { deleteFilesImageService, uploadFilesImageService } from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -304,7 +304,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
     }
     await deleteImage(variantImage.image)
     await prisma.product_image.delete({ where: { id } })
-    await deleteFilesImage(id.toString())
+    await deleteImage(id.toString())
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -568,3 +568,7 @@ export const getColor = async (req: Request, res: Response, next: NextFunction) 
     next(error)
   }
 }
+function uploadFilesImage(images_id: string[], locations: string[]) {
+  throw new Error('Function not implemented.')
+}
+

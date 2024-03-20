@@ -11,6 +11,7 @@ import CategoryRoute from '@/routes/category.route'
 import { loggingRequest } from './config/loggingRequest'
 import StaffRoute from './routes/staff.route'
 import OrderRoute from '@/routes/order.route'
+import ReviewRoute from '@/routes/review.route'
 var bodyParser = require('body-parser')
 
 dotenv.config()
@@ -29,6 +30,7 @@ ProductRoute(app)
 VoucherRoute(app)
 StaffRoute(app)
 OrderRoute(app)
+ReviewRoute(app)
 
 app.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
