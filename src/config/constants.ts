@@ -45,16 +45,25 @@ export const MESSAGE = {
   ORDER_IS_COMPLETED: 'Order was completed',
   VARIANT_NOT_ENOUGH: 'Variant not enough',
   USER_NOT_FOUND: 'User not found',
+  REVIEW_EXISTED: 'Review already exists',
+  ORDER_NOT_COMPLETED_YET: 'Order is not completed yet'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
 
 export const ORDER_STATE = {
-  WAITING: 'WATTING',
+  WAITING: 'WAITING',
   CONFIRM: 'CONFIRM',
   SHIPPING: 'SHIPPING',
   DONE: 'DONE',
   CANCEL: 'CANCEL'
+}
+
+export const VOUCHER_TYPE = {
+  CATEGORY: 'CATEGORY',
+  PRODUCT: 'PRODUCT',
+  VARIANT: 'VARIANT',
+  ALL: 'ALL',
 }
 
 export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']

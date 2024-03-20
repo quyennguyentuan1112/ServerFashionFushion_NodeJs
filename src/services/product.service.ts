@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios'
 
-export const uploadFilesImage = async (imagesId: string[], locations: string[]) => {
+export const uploadFilesImageService = async (imagesId: string[], locations: string[]) => {
   try {
     const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/upload/`, {
       images_id: imagesId,
@@ -25,7 +25,7 @@ export const uploadFilesImage = async (imagesId: string[], locations: string[]) 
   }
 }
 
-export const deleteFilesImage = async (image_id: string) => {
+export const deleteFilesImageService = async (image_id: string) => {
   try {
     const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/delete/`, {
       id: image_id
