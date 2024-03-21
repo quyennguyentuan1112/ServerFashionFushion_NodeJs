@@ -142,39 +142,57 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
 export const getOrderDetail = async (req: Request, res: Response, next: NextFunction) => {
   const { order_id } = req.query as IGetOrderDetail
   try {
-    const result = await prisma.order_detail.findMany({
+    let result = await prisma.order.findFirst({
       where: {
-        order_id: parseInt(order_id)
+        id: parseInt(order_id)
       },
-      select: {
-        id: true,
-        quantity: true,
-        price: true,
-        order: true,
-        variant: {
+      include: {
+        recipient_information: {
           select: {
-            product: {
-              select: {
+            address: true,
+            id: true,
+            phone_number: true,
+            name: true
+          }
+        },
+        voucher: {
+          select: {
+            id: true,
+            name: true,
+          }
+        },
+        order_detail: {
+          select: {
+            id: true,
+            price: true,
+            quantity: true,
+            variant: {
+              select:{
+                color: {
+                  select: {
+                    id: true,
+                    name: true,
+                  }
+                },
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                  }
+                },
                 id: true,
-                name: true
+                size: true,
               }
-            },
-            color: {
-              select: {
-                name: true,
-                id: true
-              }
-            },
-            size: true
+            }
           }
         }
       }
     })
     if (!result) {
-      return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+      throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
     }
     let resultFinal = await Promise.all(
-      result.map(async (item) => {
+      result.order_detail.map(async (item) => {
         const image = await prisma.product_image.findFirst({
           where: {
             product_id: item.variant.product.id,
@@ -188,7 +206,8 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
         return { ...item, image: image }
       })
     )
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', resultFinal))
+    result.order_detail = resultFinal
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
   }
