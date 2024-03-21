@@ -385,28 +385,26 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
     const voucherInfo = await prisma.voucher.findFirst({
       where: {
         id: parseInt(voucher_id)
-      },
-      include: {
-        user_own_voucher: {
-          select: {
-            id: true,
-            status: true,
-            voucher_id: true,
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                phone_number: true
-              }
-            }
-          }
-        }
       }
     })
     if (!voucherInfo) {
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
+    const user_own_voucher = await prisma.user_own_voucher.findMany({
+      where: {
+        voucher_id: parseInt(voucher_id)
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            image: true
+          }
+        }
+      }
+    })
     if (voucherInfo.type == VOUCHER_TYPE.CATEGORY) {
       const categoryLists = await prisma.category_apply_voucher.findMany({
         where: {
@@ -424,14 +422,12 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
             select: {
               id: true,
               name: true,
-              child_categories: true,
-              parent_category: true,
               image: true
             }
           }
         }
       })
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, categoryLists }))
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, categoryLists, user_own_voucher }))
     } else if (voucherInfo.type == VOUCHER_TYPE.PRODUCT) {
       const productLists = await prisma.product_apply_voucher.findMany({
         where: {
@@ -453,7 +449,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
           }
         }
       })
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, productLists }))
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, productLists, user_own_voucher }))
     } else if (voucherInfo.type == VOUCHER_TYPE.VARIANT) {
       const variantLists = await prisma.variant_apply_voucher.findMany({
         where: {
@@ -477,7 +473,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
           }
         }
       })
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, variantLists }))
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, variantLists, user_own_voucher }))
     } else {
       const allLists = await prisma.product.findMany({
         select: {
@@ -485,7 +481,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
           name: true
         }
       })
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, allLists }))
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { voucherInfo, allLists, user_own_voucher }))
     }
   } catch (error: any) {
     next(error)
