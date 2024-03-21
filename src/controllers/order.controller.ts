@@ -155,6 +155,8 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
             name: true
           }
         },
+        payment_method: true,
+        shipping_method: true,
         voucher: {
           select: {
             id: true,
