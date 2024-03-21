@@ -8,61 +8,7 @@ import { ORDER_STATE } from '@/config/constants'
 import { or } from 'ajv/dist/compile/codegen'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 
-export const preOrderInfo = async (req: Request, res: Response, next: NextFunction) => {
-  const user = req.user
-  const now = dayjs()
-  try {
-    const recipient = await prisma.recipient_information.findMany({
-      where: {
-        user_id: user?.id
-      }
-    })
-    const shippingMethod = await prisma.shipping_method.findMany()
-    const paymentMethod = await prisma.payment_method.findMany()
-    let preOrderInformation = {
-      recipient,
-      shippingMethod,
-      paymentMethod
-    }
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', preOrderInformation))
-  } catch (error: any) {
-    next(error)
-  }
-}
 
-export const getVoucherPreOrder = async (req: Request, res: Response, next: NextFunction) => {
-  const user = req.user
-  const now = dayjs()
-
-  try {
-    const voucher = await prisma.voucher.findMany({
-      where: {
-        user_own_voucher: {
-          some: {
-            user_id: user?.id
-          }
-        },
-        started_at: {
-          lte: now.toDate()
-        },
-        expired_at: {
-          gte: now.toDate()
-        },
-        remaining_quantity: {
-          gt: 0
-        }
-      },
-      include: {
-        category_apply_voucher: true,
-        product_apply_voucher: true,
-        variant_apply_voucher: true
-      }
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', voucher))
-  } catch (error: any) {
-    next(error)
-  }
-}
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   const orderInfomation = req.body as ICreateOrder

@@ -194,7 +194,7 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
       })
     )
 
-    await uploadFilesImage(images_id, locations)
+    await uploadFilesImageService(images_id, locations)
 
     await session.run(
       'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
@@ -288,7 +288,7 @@ export const createVariantImage = async (req: Request, res: Response, next: Next
         locations.push(item.location)
       })
     )
-    await uploadFilesImage(images_id, locations)
+    await uploadFilesImageService(images_id, locations)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -304,7 +304,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
     }
     await deleteImage(variantImage.image)
     await prisma.product_image.delete({ where: { id } })
-    await deleteImage(id.toString())
+    await deleteFilesImageService(id.toString())
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -567,8 +567,5 @@ export const getColor = async (req: Request, res: Response, next: NextFunction) 
   } catch (error: any) {
     next(error)
   }
-}
-function uploadFilesImage(images_id: string[], locations: string[]) {
-  throw new Error('Function not implemented.')
 }
 

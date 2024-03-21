@@ -52,7 +52,7 @@
     "neo4j-driver": "^5.14.0",
     "nodemon": "^3.0.1",
     "pre-commit": "^1.2.2",
-    "vn-badwords": "^1.2.1-fix-2",
+    "vn-badwords": "^1.1.9",
     "winston": "^3.11.0"
   },
   "devDependencies": {

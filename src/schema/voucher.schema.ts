@@ -84,30 +84,33 @@ export const updateVoucherInfoSchema = Type.Object({
   max_price: Type.Number({ minimum: 0 }),
   min_price_apply: Type.Number({ minimum: 0 }),
   percent_discount: Type.Number({ minimum: 0, maximum: 100 }),
-  type: Type.String(),
 })
 export type IUpdateVoucherInfo = Static<typeof updateVoucherInfoSchema>
 
 export const updateVoucherVariantSchema = Type.Object({
   variants_id: Type.Array(Type.Number()),
-  voucher_id: Type.Number()
+  voucher_id: Type.Number(),
+  type: Type.String()
 })
 export type IUpdateVoucherVariant = Static<typeof updateVoucherVariantSchema>
 
 export const updateVoucherProductSchema = Type.Object({
   products_id: Type.Array(Type.Number()),
-  voucher_id: Type.Number()
+  voucher_id: Type.Number(),
+  type: Type.String()
 })
 export type IUpdateVoucherProduct = Static<typeof updateVoucherProductSchema>
 
 export const updateVoucherCategorySchema = Type.Object({
   categories_id: Type.Array(Type.Number()),
-  voucher_id: Type.Number()
+  voucher_id: Type.Number(),
+  type: Type.String()
 })
 export type IUpdateVoucherCategory = Static<typeof updateVoucherCategorySchema>
 
 export const updateVoucherAllSchema = Type.Object({
-  voucher_id: Type.Number()
+  voucher_id: Type.Number(),
+  type: Type.String()
 })
 export type IUpdateVoucherAll = Static<typeof updateVoucherAllSchema>
 

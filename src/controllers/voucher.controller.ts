@@ -30,15 +30,24 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
 
   try {
     const now = dayjs()
+    if (now.isAfter(dayjsExpiredAt) || dayjsStartedAt.isAfter(dayjsExpiredAt)) {
+      throw new AppError('BAD_REQUEST', 'ERROR_APPLICATION_TIME')
+    }
+    if (createInfo.min_price_apply <= createInfo.max_price) {
+      throw new AppError('BAD_REQUEST', 'ERROR_PRICE')
+    }
+    if (!(createInfo.type in VOUCHER_TYPE)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER_TYPE')
+    }
+
     if (
-      now.isAfter(dayjsExpiredAt) ||
-      dayjsStartedAt.isAfter(dayjsExpiredAt) ||
-      createInfo.min_price_apply <= createInfo.max_price ||
-      (('categories_id' in createInfo && createInfo.type != VOUCHER_TYPE.CATEGORY ) || 
-      ('products_id' in createInfo && createInfo.type != VOUCHER_TYPE.PRODUCT ) ||
-      ('variants_id' in createInfo && createInfo.type != VOUCHER_TYPE.VARIANT ))
+      ('variants_id' in createInfo && createInfo.type != VOUCHER_TYPE.VARIANT) ||
+      ('products_id' in createInfo && createInfo.type != VOUCHER_TYPE.PRODUCT) ||
+      ('categories_id' in createInfo && createInfo.type != VOUCHER_TYPE.CATEGORY) ||
+      (('variants_id' in createInfo || 'products_id' in createInfo || 'categories_id' in createInfo) &&
+        createInfo.type == VOUCHER_TYPE.ALL)
     ) {
-      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+      throw new AppError('BAD_REQUEST', 'RANGE_LIST_AND_TYPE_UNLIKE')
     }
     const newVoucher = await prisma.voucher.create({
       data: {
@@ -100,27 +109,48 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
 export const userGetAllVoucher = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
   const now = dayjs()
+
   try {
-    const vouchers = await prisma.user_own_voucher.findMany({
+    const voucher = await prisma.voucher.findMany({
       where: {
-        user_id: user?.id,
-        voucher: {
-          started_at: {
-            lte: now.toDate()
-          },
-          expired_at: {
-            gte: now.toDate()
-          },
-          remaining_quantity: {
-            gt: 0
+        user_own_voucher: {
+          some: {
+            user_id: user?.id,
+            status: false
           }
+        },
+        started_at: {
+          lte: now.toDate()
+        },
+        expired_at: {
+          gte: now.toDate()
+        },
+        remaining_quantity: {
+          gt: 0
         }
       },
       include: {
-        voucher: true
+        category_apply_voucher: true,
+        product_apply_voucher: true,
+        variant_apply_voucher: true
       }
     })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', vouchers))
+    const result = voucher.map((voucher) => {
+      return {
+        id: voucher.id,
+        expired_at: voucher.expired_at,
+        max_price: voucher.max_price,
+        min_price_apply: voucher.min_price_apply,
+        name: voucher.name,
+        quantity: voucher.remaining_quantity,
+        percent_discount: voucher.percent_discount,
+        type: voucher.type,
+        categories_id: voucher.category_apply_voucher.map((voucher) => voucher.category_id),
+        products_id: voucher.product_apply_voucher.map((voucher) => voucher.product_id),
+        variants_id: voucher.variant_apply_voucher.map((voucher) => voucher.variant_id)
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
   }
@@ -198,34 +228,13 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
     const now = dayjs()
-    if (
-      !now.isBefore(dayjsExpiredAt) &&
-      !dayjsStartedAt.isBefore(dayjsExpiredAt) &&
-      newInfo.min_price_apply <= newInfo.max_price
-    ) {
-      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    if (!now.isBefore(dayjsExpiredAt) && !dayjsStartedAt.isBefore(dayjsExpiredAt)) {
+      throw new AppError('BAD_REQUEST', 'ERROR_APPLICATION_TIME')
     }
-    if (newInfo.type != voucher.type) {
-      if (voucher.type == VOUCHER_TYPE.CATEGORY) {
-        await prisma.category_apply_voucher.deleteMany({
-          where: {
-            voucher_id: voucher.id
-          }
-        })
-      } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
-        await prisma.product_apply_voucher.deleteMany({
-          where: {
-            voucher_id: voucher.id
-          }
-        })
-      } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
-        await prisma.variant_apply_voucher.deleteMany({
-          where: {
-            voucher_id: voucher.id
-          }
-        })
-      }
+    if (newInfo.min_price_apply <= newInfo.max_price) {
+      throw new AppError('BAD_REQUEST', 'ERROR_PRICE')
     }
+    
     await prisma.voucher.update({
       where: {
         id: newInfo.voucher_id
@@ -237,8 +246,7 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
         expired_at: dayjsExpiredAt.toDate(),
         remaining_quantity: newInfo.remaining_quantity,
         min_price_apply: newInfo.min_price_apply,
-        percent_discount: newInfo.percent_discount,
-        type: newInfo.type
+        percent_discount: newInfo.percent_discount
       }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
@@ -259,6 +267,19 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
     if (!voucher) {
       throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
+    if (!(newVoucherRange.type in VOUCHER_TYPE)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER_TYPE')
+    }
+    if (
+      ('variants_id' in newVoucherRange && newVoucherRange.type != VOUCHER_TYPE.VARIANT) ||
+      ('products_id' in newVoucherRange && newVoucherRange.type != VOUCHER_TYPE.PRODUCT) ||
+      ('categories_id' in newVoucherRange && newVoucherRange.type != VOUCHER_TYPE.CATEGORY) ||
+      (('variants_id' in newVoucherRange || 'products_id' in newVoucherRange || 'categories_id' in newVoucherRange) &&
+        newVoucherRange.type == VOUCHER_TYPE.ALL)
+    ) {
+      throw new AppError('BAD_REQUEST', 'RANGE_LIST_AND_TYPE_UNLIKE')
+    }
+    // dalete data range
     if (voucher.type == VOUCHER_TYPE.CATEGORY) {
       await prisma.category_apply_voucher.deleteMany({
         where: {
@@ -278,6 +299,20 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
         }
       })
     }
+
+    //update type 
+    if (voucher.type != newVoucherRange.type) {
+      await prisma.voucher.update({
+        where: {
+          id: newVoucherRange.voucher_id
+        },
+        data: {
+          type: newVoucherRange.type
+        }
+      })
+    }
+
+    // create new range data
     if ('variants_id' in newVoucherRange) {
       await prisma.variant_apply_voucher.createMany({
         data: newVoucherRange.variants_id.map((variant_id) => ({
@@ -379,13 +414,19 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
         },
         select: {
           id: true,
-          voucher_id: true,
+          voucher: {
+            select: {
+              id: true,
+              type: true
+            }
+          },
           category: {
             select: {
               id: true,
               name: true,
               child_categories: true,
-              parent_category: true
+              parent_category: true,
+              image: true
             }
           }
         }
@@ -398,7 +439,12 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
         },
         select: {
           id: true,
-          voucher_id: true,
+          voucher: {
+            select: {
+              id: true,
+              type: true
+            }
+          },
           product: {
             select: {
               id: true,
@@ -420,7 +466,13 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
             select: {
               id: true,
               size: true,
-              color: true
+              color: true,
+              product: {
+                select: {
+                  name: true,
+                  id: true,
+                }
+              }
             }
           }
         }
