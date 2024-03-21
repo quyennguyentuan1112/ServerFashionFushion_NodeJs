@@ -8,8 +8,6 @@ import {
   getOrderDetail,
   getOrderOfUser,
   getOrderOfUserFromAdmin,
-  getVoucherPreOrder,
-  preOrderInfo,
   updateOrderStateAdmin,
   updateOrderStateUser
 } from '@/controllers/order.controller'
@@ -18,8 +16,6 @@ import { createOrderSchema, getOrderDetailSchema, getOrderOfUserFromAdminSchema,
 const router = express.Router()
 
 const VoucherRoute = (app: Express) => {
-  router.get('/pre-order', validateUser, preOrderInfo)
-  router.get('/voucher', validateUser, getVoucherPreOrder)
   router.post('/create', validateUser, validate({ schema: createOrderSchema, part: 'body' }), createOrder)
   router.get('/user', validateUser, getOrderOfUser)
   router.get('/detail', validate({ schema: getOrderDetailSchema, part: 'query' }), getOrderDetail)

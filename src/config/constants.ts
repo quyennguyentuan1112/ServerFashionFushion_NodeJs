@@ -46,7 +46,11 @@ export const MESSAGE = {
   VARIANT_NOT_ENOUGH: 'Variant not enough',
   USER_NOT_FOUND: 'User not found',
   REVIEW_EXISTED: 'Review already exists',
-  ORDER_NOT_COMPLETED_YET: 'Order is not completed yet'
+  ORDER_NOT_COMPLETED_YET: 'Order is not completed yet',
+  RANGE_LIST_AND_TYPE_UNLIKE: 'Range list and type are unlike',
+  ERROR_APPLICATION_TIME: 'Error application time',
+  ERROR_PRICE: 'Error price',
+  INVALID_VOUCHER_TYPE: 'Invalid voucher type',
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
