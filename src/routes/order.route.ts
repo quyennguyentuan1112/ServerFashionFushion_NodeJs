@@ -4,7 +4,6 @@ import { validateAdmin } from '@/middlewares/admin.middlewate'
 import { validateUser } from '@/middlewares/user.middleware'
 import {
   createOrder,
-  createPaymentLink,
   getAllOrder,
   getOrderDetail,
   getOrderOfUser,
@@ -15,7 +14,6 @@ import {
 } from '@/controllers/order.controller'
 import {
   createOrderSchema,
-  createPaymentLinkSchema,
   getOrderDetailSchema,
   getOrderOfUserFromAdminSchema,
   payosHandlePaymentSchema,
@@ -25,7 +23,6 @@ import {
 const router = express.Router()
 
 const OrderRoute = (app: Express) => {
-  router.post('/payment/create', validate({ schema: createPaymentLinkSchema, part: 'body' }), createPaymentLink)
   router.post('/payment/transfer', validate({ schema: payosHandlePaymentSchema, part: 'body' }), payosTransferHandler)
 
   router.post('/create', validateUser, validate({ schema: createOrderSchema, part: 'body' }), createOrder)
