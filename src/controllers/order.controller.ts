@@ -374,10 +374,10 @@ export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next:
 
 export const createPaymentLink = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const data = req.body as ICreatePaymentLink
+    const { returnUrl, cancelUrl, orderId } = req.body as ICreatePaymentLink
     const order = await prisma.order.findFirst({
       where: {
-        id: data.orderId
+        id: orderId
       }
     })
     if (!order) {
@@ -387,10 +387,11 @@ export const createPaymentLink = async (req: Request, res: Response, next: NextF
       throw new AppError('BAD_REQUEST', 'ORDER_ALREADY_PAID')
     }
     const paymentLink = await payos.createPaymentLink({
-      ...data,
-      orderCode: order.id,
+      cancelUrl,
+      returnUrl,
+      orderCode: orderId,
       amount: order.amount,
-      description: `Thanh toán đơn hàng ${order.id}`
+      description: `Thanh toán đơn hàng ${orderId}`
     })
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', paymentLink))
   } catch (error) {
