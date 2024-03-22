@@ -7,8 +7,7 @@ import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderSt
 import { ORDER_STATE } from '@/config/constants'
 import { or } from 'ajv/dist/compile/codegen'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
-
-
+import { session } from '@/neo4j/configDbNeo4j'
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   const orderInfomation = req.body as ICreateOrder
@@ -39,46 +38,45 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       }
     })
 
-      const checkVoucher = await prisma.voucher.findFirst({
-        where: {
-          started_at: {
-            lte: now.toDate()
-          },
-          expired_at: {
-            gte: now.toDate()
-          },
-          user_own_voucher: {
-            some: {
-              user_id: user?.id,
-              status: false
-            }
-          },
-          id: orderInfomation.voucher_id,
-          remaining_quantity: {
-            gt: 0
-          }
-        }
-      })
-      // Kiểm tra xem voucher đó có hợp lệ không?
-      if (!checkVoucher) {
-        throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
-      }
-
-      // update quantity voucher (-1)
-      await prisma.voucher.update({
-        where: {
-          id: orderInfomation.voucher_id
+    const checkVoucher = await prisma.voucher.findFirst({
+      where: {
+        started_at: {
+          lte: now.toDate()
         },
-        data: {
-          remaining_quantity: {
-            decrement: 1
-          },
-          used_quantity: {
-             increment: 1
+        expired_at: {
+          gte: now.toDate()
+        },
+        user_own_voucher: {
+          some: {
+            user_id: user?.id,
+            status: false
           }
+        },
+        id: orderInfomation.voucher_id,
+        remaining_quantity: {
+          gt: 0
         }
-      })
-    
+      }
+    })
+    // Kiểm tra xem voucher đó có hợp lệ không?
+    if (!checkVoucher) {
+      throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
+    }
+
+    // update quantity voucher (-1)
+    await prisma.voucher.update({
+      where: {
+        id: orderInfomation.voucher_id
+      },
+      data: {
+        remaining_quantity: {
+          decrement: 1
+        },
+        used_quantity: {
+          increment: 1
+        }
+      }
+    })
 
     // create Order
     const newOrder = await prisma.order.create({
@@ -104,7 +102,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
           variant_id: item.variant_id
         }
       })
-      await prisma.variant.update({
+
+      const variant = await prisma.variant.update({
         where: {
           id: item.variant_id
         },
@@ -113,6 +112,19 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
             decrement: item.quantity
           }
         }
+      })
+      await session.run(
+        'MATCH (v:Variant {id: $variant_id}) SET v.quantity = $quantity MATCH (u:User {id: $user_id}) MERGE (u) -[:BOUGHT {created_at: $created_at}]-> (v)',
+        {
+          id: variant.id,
+          quantity: variant.remain_quantity,
+          user_id: user?.id,
+          created_at: dayjs().unix()
+        }
+      )
+      await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
+        user_id: user?.id,
+        variant_id: item.variant_id
       })
     })
 
@@ -160,7 +172,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
         voucher: {
           select: {
             id: true,
-            name: true,
+            name: true
           }
         },
         order_detail: {
@@ -169,21 +181,21 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
             price: true,
             quantity: true,
             variant: {
-              select:{
+              select: {
                 color: {
                   select: {
                     id: true,
-                    name: true,
+                    name: true
                   }
                 },
                 product: {
                   select: {
                     id: true,
-                    name: true,
+                    name: true
                   }
                 },
                 id: true,
-                size: true,
+                size: true
               }
             }
           }

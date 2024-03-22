@@ -66,8 +66,8 @@ model Product {
   analyze_product_monthly Analyze_product_monthly[]
   category                Category                  @relation(fields: [category_id], references: [id])
   product_apply_voucher   Product_apply_voucher[]
-  variants                Variant[]
   product_image           Product_image[]
+  variants                Variant[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -139,8 +139,8 @@ model Product_image {
   image      String
   model      String?
   product_id Int
-  product    Product @relation(fields: [product_id], references: [id])
   color      Color   @relation(fields: [color_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
 
   @@unique([color_id, product_id, image])
   @@index([product_id, id])
@@ -150,8 +150,8 @@ model Color {
   id         Int             @id @default(autoincrement())
   name       String          @unique
   color_code String          @unique
-  variant    Variant[]
   product    Product_image[]
+  variant    Variant[]
 
   @@index([id, name])
 }
