@@ -5,9 +5,7 @@ import { hash, compare } from 'bcryptjs'
 
 import {
   ICreateUser,
-  ICreateStaff,
   IUserLogin,
-  IStaffLogin,
   ICreateRecipientInformation,
   IUpdateRecipientInformation,
   IRemoveRecipientInformation
@@ -17,6 +15,7 @@ import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
 import { session } from '@/neo4j/configDbNeo4j'
 import dayjs from 'dayjs'
+import { IGetUserDetail } from '@/schema/user.schema'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -213,11 +212,24 @@ export const removeRecipientInformation = async (req: Request, res: Response, ne
   }
 }
 
-// export const updateImageUser = (req: Request, res: Response, next: NextFunction) => {
-//   const file = req.files as Express.MulterS3.File[]
-//   try {
-    
-//   } catch (error: any) {
-//     next(error)
-//   }
-// }
+export const getUserDetail = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.query as IGetUserDetail
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: parseInt(user_id)
+      },
+      include: {
+        recipients: true
+      }
+    })
+    if (!user) {
+      throw new AppError("BAD_REQUEST", "USER_NOT_FOUND")
+    }
+    return res.status(200).json(resultTemplate("SUCCESS", "SUCCESS", user))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+

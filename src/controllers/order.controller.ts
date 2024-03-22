@@ -24,20 +24,21 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       throw new AppError('BAD_REQUEST', 'RECIPIENT_NOT_FOUND')
     }
 
-    orderInfomation.variant_order.map(async (item) => {
-      const checkVariant = await prisma.variant.findFirst({
-        where: {
-          remain_quantity: {
-            gte: item.quantity
-          },
-          id: item.variant_id
+    await Promise.all(
+      orderInfomation.variant_order.map(async (item) => {
+        let checkVariant = await prisma.variant.findFirst({
+          where: {
+            remain_quantity: {
+              gte: item.quantity
+            },
+            id: item.variant_id
+          }
+        })
+        if (!checkVariant) {
+          throw new AppError('BAD_REQUEST', 'VARIANT_NOT_ENOUGH')
         }
       })
-      if (!checkVariant) {
-        throw new AppError('BAD_REQUEST', 'VARIANT_NOT_ENOUGH')
-      }
-    })
-
+    )
     if (orderInfomation.voucher_id) {
       const checkVoucher = await prisma.voucher.findFirst({
         where: {
