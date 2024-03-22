@@ -183,11 +183,11 @@ model Order {
   recipient_information_id Int
   shipping_method_id       Int
   payment_method_id        Int
-  voucher_id               Int
+  voucher_id               Int?
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
-  voucher                  Voucher               @relation(fields: [voucher_id], references: [id])
+  voucher                  Voucher?              @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
   @@index([recipient_information_id, created_at(sort: Desc)])
@@ -229,7 +229,7 @@ model Product_apply_voucher {
   id         Int     @id @default(autoincrement())
   product_id Int
   voucher_id Int
-  product   Product @relation(fields: [product_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
 

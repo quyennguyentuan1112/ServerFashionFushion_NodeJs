@@ -15,7 +15,7 @@ export const createOrderSchema = Type.Object({
     recipient_information_id: Type.Number(),
     shipping_method_id: Type.Number(),
     payment_method_id: Type.Number(),
-    voucher_id: Type.Number(),
+    voucher_id: Type.Optional(Type.Number()),
     variant_order: Type.Array(Type.Object({
         variant_id: Type.Number(),
         quantity: Type.Number(),

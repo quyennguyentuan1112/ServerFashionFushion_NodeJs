@@ -39,7 +39,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       }
     })
 
-    if (orderInfomation.voucher_id != 0) {
       const checkVoucher = await prisma.voucher.findFirst({
         where: {
           started_at: {
@@ -59,7 +58,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
           }
         }
       })
-      // Kiểm tra xem voucher đó có hợp lệ không? Trường hợp ngoại lệ khi mà voucher_id = 0 (Voucher không chiết khấu)
+      // Kiểm tra xem voucher đó có hợp lệ không?
       if (!checkVoucher) {
         throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
       }
@@ -78,7 +77,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
           }
         }
       })
-    }
+    
 
     // create Order
     const newOrder = await prisma.order.create({
@@ -87,7 +86,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         description: orderInfomation.description || null,
         webhook_data: orderInfomation.webhook_data || null,
         amount: orderInfomation.amount,
-        voucher_id: orderInfomation.voucher_id,
+        voucher_id: orderInfomation.voucher_id || null,
         recipient_information_id: orderInfomation.recipient_information_id,
         shipping_method_id: orderInfomation.shipping_method_id,
         payment_method_id: orderInfomation.payment_method_id
