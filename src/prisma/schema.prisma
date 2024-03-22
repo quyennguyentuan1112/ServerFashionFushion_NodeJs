@@ -179,6 +179,7 @@ model Order {
   confirm_at               DateTime?
   shipp_at                 DateTime?
   done_at                  DateTime?
+  payment_link             Json?
   transaction_at           DateTime?
   recipient_information_id Int
   shipping_method_id       Int

@@ -42,14 +42,6 @@ export const getOrderOfUserFromAdminSchema = Type.Object({
 })
 export type IGetOrderOfUserFromAdmin = Static<typeof getOrderOfUserFromAdminSchema>
 
-export const createPaymentLinkSchema = Type.Object({
-  orderId: Type.Number({ minimum: 1 }),
-  cancelUrl: Type.String(),
-  returnUrl: Type.String()
-})
-
-export type ICreatePaymentLink = Static<typeof createPaymentLinkSchema>
-
 export const payosHandlePaymentSchema = Type.Object({
   code: Type.String(),
   desc: Type.String(),

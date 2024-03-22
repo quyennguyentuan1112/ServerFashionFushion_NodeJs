@@ -3,13 +3,7 @@ import { AppError } from '@/config/appError'
 import { resultTemplate } from '@/utils/result-template'
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
-import {
-  ICreateOrder,
-  ICreatePaymentLink,
-  IGetOrderDetail,
-  IGetOrderOfUserFromAdmin,
-  IUpdateOrderState
-} from '@/schema/order.schema'
+import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderState } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
@@ -97,7 +91,21 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         payment_method_id: orderInfomation.payment_method_id
       }
     })
-
+    const paymentLink = await payos.createPaymentLink({
+      cancelUrl: 'fashionfushion://Result',
+      returnUrl: 'fashionfushion://Result',
+      orderCode: newOrder.id,
+      amount: newOrder.amount,
+      description: `Thanh toán đơn hàng ${newOrder.id}`
+    })
+    const orderUpdate = await prisma.order.update({
+      where: {
+        id: newOrder.id
+      },
+      data: {
+        payment_link: paymentLink
+      }
+    })
     //create orderDetail and update variant quantity
     orderInfomation.variant_order.map(async (item) => {
       await prisma.order_detail.create({
@@ -134,7 +142,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       })
     })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newOrder))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', orderUpdate))
   } catch (error: any) {
     next(error)
   }
@@ -368,33 +376,6 @@ export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next:
     const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user.id)
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
   } catch (error: any) {
-    next(error)
-  }
-}
-
-export const createPaymentLink = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { returnUrl, cancelUrl, orderId } = req.body as ICreatePaymentLink
-    const order = await prisma.order.findFirst({
-      where: {
-        id: orderId
-      }
-    })
-    if (!order) {
-      throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
-    }
-    if (order.transaction_at) {
-      throw new AppError('BAD_REQUEST', 'ORDER_ALREADY_PAID')
-    }
-    const paymentLink = await payos.createPaymentLink({
-      cancelUrl,
-      returnUrl,
-      orderCode: orderId,
-      amount: order.amount,
-      description: `Thanh toán đơn hàng ${orderId}`
-    })
-    return res.json(resultTemplate('SUCCESS', 'SUCCESS', paymentLink))
-  } catch (error) {
     next(error)
   }
 }
