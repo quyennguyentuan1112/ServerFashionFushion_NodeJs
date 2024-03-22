@@ -51,6 +51,8 @@ export const MESSAGE = {
   ERROR_APPLICATION_TIME: 'Error application time',
   ERROR_PRICE: 'Error price',
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
+  STAFF_NOT_FOUND: 'Staff not found',
+  REVIEW_NOT_FOUND: 'Review not found',
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

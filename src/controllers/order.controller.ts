@@ -8,8 +8,6 @@ import { ORDER_STATE } from '@/config/constants'
 import { or } from 'ajv/dist/compile/codegen'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 
-
-
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   const orderInfomation = req.body as ICreateOrder
   const user = req.user
@@ -25,20 +23,22 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       throw new AppError('BAD_REQUEST', 'RECIPIENT_NOT_FOUND')
     }
 
-    orderInfomation.variant_order.map(async (item) => {
-      const checkVariant = await prisma.variant.findFirst({
-        where: {
-          remain_quantity: {
-            gte: item.quantity
-          },
-          id: item.variant_id
+    await Promise.all(
+      orderInfomation.variant_order.map(async (item) => {
+        let checkVariant = await prisma.variant.findFirst({
+          where: {
+            remain_quantity: {
+              gte: item.quantity
+            },
+            id: item.variant_id
+          }
+        })
+        if (!checkVariant) {
+          throw new AppError('BAD_REQUEST', 'VARIANT_NOT_ENOUGH')
         }
       })
-      if (!checkVariant) {
-        throw new AppError('BAD_REQUEST', 'VARIANT_NOT_ENOUGH')
-      }
-    })
-
+    )
+    if (orderInfomation.voucher_id) {
       const checkVoucher = await prisma.voucher.findFirst({
         where: {
           started_at: {
@@ -74,11 +74,11 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
             decrement: 1
           },
           used_quantity: {
-             increment: 1
+            increment: 1
           }
         }
       })
-    
+    }
 
     // create Order
     const newOrder = await prisma.order.create({
@@ -160,7 +160,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
         voucher: {
           select: {
             id: true,
-            name: true,
+            name: true
           }
         },
         order_detail: {
@@ -169,21 +169,21 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
             price: true,
             quantity: true,
             variant: {
-              select:{
+              select: {
                 color: {
                   select: {
                     id: true,
-                    name: true,
+                    name: true
                   }
                 },
                 product: {
                   select: {
                     id: true,
-                    name: true,
+                    name: true
                   }
                 },
                 id: true,
-                size: true,
+                size: true
               }
             }
           }

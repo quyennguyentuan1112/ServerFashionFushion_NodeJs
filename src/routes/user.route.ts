@@ -5,6 +5,7 @@ import { uploadImage } from './../services/s3.service'
 import {
   createRecipientInformationSchema,
   createUserSchema,
+  getUserDetailSchema,
   removeRecipientInformationSchema,
   updateRecipientInformationSchema,
   userLoginSchema
@@ -14,6 +15,7 @@ import {
   createUser,
   getAllUser,
   getRecipientOfUser,
+  getUserDetail,
   removeRecipientInformation,
   updateRecipientInformation,
   userLogin
@@ -44,10 +46,10 @@ const UserRoute = (app: Express) => {
   router.get('/', getAllUser)
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
+  router.get('/detail', validate({schema: getUserDetailSchema, part: "query"}), getUserDetail)
 
   router.use(validateUser)
   router.get('/recipient', getRecipientOfUser)
-  // router.patch('/updateImageUser', uploadImage('user', 1).array('image'), )
   router.post(
     '/recipient',
     validate({ schema: createRecipientInformationSchema, part: 'body' }),
