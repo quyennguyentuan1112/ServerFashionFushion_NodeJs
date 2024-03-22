@@ -31,6 +31,7 @@
   "license": "ISC",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.496.0",
+    "@payos/node": "^1.0.6",
     "@prisma/client": "^5.8.1",
     "@sinclair/typebox": "^0.32.3",
     "@tensorflow-models/toxicity": "^1.2.2",
@@ -52,6 +53,7 @@
     "neo4j-driver": "^5.14.0",
     "nodemon": "^3.0.1",
     "pre-commit": "^1.2.2",
+    "socket.io": "^4.7.5",
     "vn-badwords": "^1.1.9",
     "winston": "^3.11.0"
   },

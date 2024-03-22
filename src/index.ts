@@ -12,16 +12,41 @@ import { loggingRequest } from './config/loggingRequest'
 import StaffRoute from './routes/staff.route'
 import OrderRoute from '@/routes/order.route'
 import ReviewRoute from '@/routes/review.route'
+import { createServer } from 'http'
+import { Server } from 'socket.io'
 var bodyParser = require('body-parser')
 
 dotenv.config()
 
 const app = express()
+const httpServer = createServer(app)
 const port = process.env.PORT_BACKEND || 8080
-
+const io = new Server(httpServer, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  }
+})
+io.on('connection', (socket) => {
+  try {
+    socket.on('joinOrderRoom', async (orderId) => {
+      socket.join(`order-${orderId}`)
+    })
+    socket.on('leaveOrderRoom', async (orderId) => {
+      socket.leave(`order-${orderId}`)
+    })
+  } catch (error) {
+    logger.error(error)
+  }
+})
 app.use(cors())
 app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }))
 app.use(bodyParser.json({ limit: '10mb' }))
+
+app.use((req, res, next) => {
+  req.io = io
+  next()
+})
 
 app.use(loggingRequest)
 CategoryRoute(app)
@@ -32,12 +57,13 @@ StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
 
-app.listen(port, () => {
+httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
   logger.info('Press CTRL-C to stop\n')
 })
+
 app.get('/', (req, res) => {
-  res.json('Hello World!')
+  res.json('From BKU with Love!')
 })
 
 app.use(appErrorHandler)

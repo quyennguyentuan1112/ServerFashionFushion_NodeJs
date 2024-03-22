@@ -51,6 +51,7 @@ export const MESSAGE = {
   ERROR_APPLICATION_TIME: 'Error application time',
   ERROR_PRICE: 'Error price',
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
+  ORDER_ALREADY_PAID: 'Order already paid'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -67,7 +68,7 @@ export const VOUCHER_TYPE = {
   CATEGORY: 'CATEGORY',
   PRODUCT: 'PRODUCT',
   VARIANT: 'VARIANT',
-  ALL: 'ALL',
+  ALL: 'ALL'
 }
 
 export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']

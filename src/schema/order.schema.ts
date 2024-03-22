@@ -9,23 +9,25 @@ import {
 } from './common.schema'
 
 export const createOrderSchema = Type.Object({
-    description: Type.Optional(Type.String()),
-    webhook_data: Type.Optional(Type.String()),
-    amount: Type.Number(),
-    recipient_information_id: Type.Number(),
-    shipping_method_id: Type.Number(),
-    payment_method_id: Type.Number(),
-    voucher_id: Type.Optional(Type.Number()),
-    variant_order: Type.Array(Type.Object({
-        variant_id: Type.Number(),
-        quantity: Type.Number(),
-        price: Type.Number(),
-    }))
+  description: Type.Optional(Type.String()),
+  webhook_data: Type.Optional(Type.String()),
+  amount: Type.Number(),
+  recipient_information_id: Type.Number(),
+  shipping_method_id: Type.Number(),
+  payment_method_id: Type.Number(),
+  voucher_id: Type.Optional(Type.Number()),
+  variant_order: Type.Array(
+    Type.Object({
+      variant_id: Type.Number(),
+      quantity: Type.Number(),
+      price: Type.Number()
+    })
+  )
 })
 export type ICreateOrder = Static<typeof createOrderSchema>
 
 export const getOrderDetailSchema = Type.Object({
-  order_id: numberSchema,
+  order_id: numberSchema
 })
 export type IGetOrderDetail = Static<typeof getOrderDetailSchema>
 
@@ -39,3 +41,36 @@ export const getOrderOfUserFromAdminSchema = Type.Object({
   user_id: numberSchema
 })
 export type IGetOrderOfUserFromAdmin = Static<typeof getOrderOfUserFromAdminSchema>
+
+export const createPaymentLinkSchema = Type.Object({
+  orderId: Type.Number({ minimum: 1 }),
+  cancelUrl: Type.String(),
+  returnUrl: Type.String()
+})
+
+export type ICreatePaymentLink = Static<typeof createPaymentLinkSchema>
+
+export const payosHandlePaymentSchema = Type.Object({
+  code: Type.String(),
+  desc: Type.String(),
+  data: Type.Object({
+    orderCode: Type.Number(),
+    amount: Type.Number(),
+    description: Type.String(),
+    accountNumber: Type.String(),
+    reference: Type.String(),
+    transactionDateTime: Type.String(),
+    currency: Type.String(),
+    paymentLinkId: Type.String(),
+    code: Type.String(),
+    desc: Type.String(),
+    counterAccountBankId: Type.String(),
+    counterAccountBankName: Type.String(),
+    counterAccountName: Type.String(),
+    counterAccountNumber: Type.String(),
+    virtualAccountName: Type.String(),
+    virtualAccountNumber: Type.String()
+  }),
+  signature: Type.String()
+})
+export type IPayosHandlePayment = Static<typeof payosHandlePaymentSchema>

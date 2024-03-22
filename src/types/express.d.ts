@@ -33,6 +33,7 @@ declare global {
     interface Request {
       user?: RequestUser
       admin?: RequestAdmin
+      io?: Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, any>
     }
   }
 }

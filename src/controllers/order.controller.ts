@@ -3,11 +3,17 @@ import { AppError } from '@/config/appError'
 import { resultTemplate } from '@/utils/result-template'
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
-import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderState } from '@/schema/order.schema'
+import {
+  ICreateOrder,
+  ICreatePaymentLink,
+  IGetOrderDetail,
+  IGetOrderOfUserFromAdmin,
+  IUpdateOrderState
+} from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { or } from 'ajv/dist/compile/codegen'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
+import { payos } from '@/libs/payos'
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   const orderInfomation = req.body as ICreateOrder
@@ -84,7 +90,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       data: {
         state: ORDER_STATE.WAITING,
         description: orderInfomation.description || null,
-        webhook_data: orderInfomation.webhook_data || null,
         amount: orderInfomation.amount,
         voucher_id: orderInfomation.voucher_id || null,
         recipient_information_id: orderInfomation.recipient_information_id,
@@ -129,7 +134,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       })
     })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newOrder))
   } catch (error: any) {
     next(error)
   }
@@ -361,8 +366,63 @@ export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next:
     const shipping = await getOrderWithStateService(ORDER_STATE.SHIPPING, user.id)
     const done = await getOrderWithStateService(ORDER_STATE.DONE, user.id)
     const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
   } catch (error: any) {
+    next(error)
+  }
+}
+
+export const createPaymentLink = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = req.body as ICreatePaymentLink
+    const order = await prisma.order.findFirst({
+      where: {
+        id: data.orderId
+      }
+    })
+    if (!order) {
+      throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
+    }
+    if (order.transaction_at) {
+      throw new AppError('BAD_REQUEST', 'ORDER_ALREADY_PAID')
+    }
+    const paymentLink = await payos.createPaymentLink({
+      ...data,
+      orderCode: order.id,
+      amount: order.amount,
+      description: `Thanh toán đơn hàng ${order.id}`
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', paymentLink))
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const payosTransferHandler = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    console.log('payment handler')
+    const webhookData = payos.verifyPaymentWebhookData(req.body)
+
+    if (['Ma giao dich thu nghiem', 'VQRIO123'].includes(webhookData.description)) {
+      return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+    }
+    const io = req.io
+    if (io) {
+      io.to(`order_${webhookData.orderCode}`).emit('paymentUpdated', {
+        orderId: webhookData.orderCode,
+        status: 'PAID'
+      })
+    }
+    await prisma.order.update({
+      where: {
+        id: webhookData.orderCode
+      },
+      data: {
+        transaction_at: dayjs(webhookData.transactionDateTime).toDate(),
+        webhook_data: webhookData
+      }
+    })
+  } catch (error) {
     next(error)
   }
 }
