@@ -91,6 +91,45 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         payment_method_id: orderInfomation.payment_method_id
       }
     })
+
+    //create orderDetail and update variant quantity
+    await Promise.all(
+      orderInfomation.variant_order.map(async (item) => {
+        await prisma.order_detail.create({
+          data: {
+            quantity: item.quantity,
+            order_id: newOrder.id,
+            price: item.price,
+            variant_id: item.variant_id
+          }
+        })
+
+        const variant = await prisma.variant.update({
+          where: {
+            id: item.variant_id
+          },
+          data: {
+            remain_quantity: {
+              decrement: item.quantity
+            }
+          }
+        })
+
+        await session.run(
+          'MATCH (v:Variant {id: $variant_id}) SET v.quantity = $quantity WITH v MATCH (u:User {id: $user_id}) MERGE (u) -[:BOUGHT {created_at: $created_at}]-> (v)',
+          {
+            variant_id: variant.id,
+            quantity: variant.remain_quantity,
+            user_id: user?.id,
+            created_at: dayjs().unix()
+          }
+        )
+        await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
+          user_id: user?.id,
+          variant_id: item.variant_id
+        })
+      })
+    )
     const paymentLink = await payos.createPaymentLink({
       cancelUrl: 'fashionfushion://Result',
       returnUrl: 'fashionfushion://Result',
@@ -106,42 +145,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         payment_link: paymentLink
       }
     })
-    //create orderDetail and update variant quantity
-    orderInfomation.variant_order.map(async (item) => {
-      await prisma.order_detail.create({
-        data: {
-          quantity: item.quantity,
-          order_id: newOrder.id,
-          price: item.price,
-          variant_id: item.variant_id
-        }
-      })
-
-      const variant = await prisma.variant.update({
-        where: {
-          id: item.variant_id
-        },
-        data: {
-          remain_quantity: {
-            decrement: item.quantity
-          }
-        }
-      })
-      await session.run(
-        'MATCH (v:Variant {id: $variant_id}) SET v.quantity = $quantity MATCH (u:User {id: $user_id}) MERGE (u) -[:BOUGHT {created_at: $created_at}]-> (v)',
-        {
-          id: variant.id,
-          quantity: variant.remain_quantity,
-          user_id: user?.id,
-          created_at: dayjs().unix()
-        }
-      )
-      await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
-        user_id: user?.id,
-        variant_id: item.variant_id
-      })
-    })
-
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', orderUpdate))
   } catch (error: any) {
     next(error)
