@@ -38,45 +38,46 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       }
     })
 
-    const checkVoucher = await prisma.voucher.findFirst({
-      where: {
-        started_at: {
-          lte: now.toDate()
-        },
-        expired_at: {
-          gte: now.toDate()
-        },
-        user_own_voucher: {
-          some: {
-            user_id: user?.id,
-            status: false
+    if (orderInfomation.voucher_id) {
+      const checkVoucher = await prisma.voucher.findFirst({
+        where: {
+          started_at: {
+            lte: now.toDate()
+          },
+          expired_at: {
+            gte: now.toDate()
+          },
+          user_own_voucher: {
+            some: {
+              user_id: user?.id,
+              status: false
+            }
+          },
+          id: orderInfomation.voucher_id,
+          remaining_quantity: {
+            gt: 0
           }
-        },
-        id: orderInfomation.voucher_id,
-        remaining_quantity: {
-          gt: 0
         }
+      })
+      // Kiểm tra xem voucher đó có hợp lệ không?
+      if (!checkVoucher) {
+        throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
       }
-    })
-    // Kiểm tra xem voucher đó có hợp lệ không?
-    if (!checkVoucher) {
-      throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
+      // update quantity voucher (-1)
+      await prisma.voucher.update({
+        where: {
+          id: orderInfomation.voucher_id
+        },
+        data: {
+          remaining_quantity: {
+            decrement: 1
+          },
+          used_quantity: {
+            increment: 1
+          }
+        }
+      })
     }
-
-    // update quantity voucher (-1)
-    await prisma.voucher.update({
-      where: {
-        id: orderInfomation.voucher_id
-      },
-      data: {
-        remaining_quantity: {
-          decrement: 1
-        },
-        used_quantity: {
-          increment: 1
-        }
-      }
-    })
 
     // create Order
     const newOrder = await prisma.order.create({
