@@ -49,7 +49,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
           },
           user_own_voucher: {
             some: {
-              user_id: user?.id
+              user_id: user?.id,
+              status: false
             }
           },
           id: orderInfomation.voucher_id,
