@@ -5,8 +5,9 @@ import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
 import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderState } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { or } from 'ajv/dist/compile/codegen'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
+import { session } from '@/neo4j/configDbNeo4j'
+import { payos } from '@/libs/payos'
 
 export const createOrder = async (req: Request, res: Response, next: NextFunction) => {
   const orderInfomation = req.body as ICreateOrder
@@ -63,7 +64,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       if (!checkVoucher) {
         throw new AppError('BAD_REQUEST', 'INVALID_VOUCHER')
       }
-
       // update quantity voucher (-1)
       await prisma.voucher.update({
         where: {
@@ -85,7 +85,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       data: {
         state: ORDER_STATE.WAITING,
         description: orderInfomation.description || null,
-        webhook_data: orderInfomation.webhook_data || null,
         amount: orderInfomation.amount,
         voucher_id: orderInfomation.voucher_id || null,
         recipient_information_id: orderInfomation.recipient_information_id,
@@ -95,28 +94,59 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
     })
 
     //create orderDetail and update variant quantity
-    orderInfomation.variant_order.map(async (item) => {
-      await prisma.order_detail.create({
-        data: {
-          quantity: item.quantity,
-          order_id: newOrder.id,
-          price: item.price,
-          variant_id: item.variant_id
-        }
-      })
-      await prisma.variant.update({
-        where: {
-          id: item.variant_id
-        },
-        data: {
-          remain_quantity: {
-            decrement: item.quantity
+    await Promise.all(
+      orderInfomation.variant_order.map(async (item) => {
+        await prisma.order_detail.create({
+          data: {
+            quantity: item.quantity,
+            order_id: newOrder.id,
+            price: item.price,
+            variant_id: item.variant_id
           }
-        }
-      })
-    })
+        })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+        const variant = await prisma.variant.update({
+          where: {
+            id: item.variant_id
+          },
+          data: {
+            remain_quantity: {
+              decrement: item.quantity
+            }
+          }
+        })
+
+        await session.run(
+          'MATCH (v:Variant {id: $variant_id}) SET v.quantity = $quantity WITH v MATCH (u:User {id: $user_id}) MERGE (u) -[:BOUGHT {created_at: $created_at}]-> (v)',
+          {
+            variant_id: variant.id,
+            quantity: variant.remain_quantity,
+            user_id: user?.id,
+            created_at: dayjs().unix()
+          }
+        )
+        await session.run('MATCH (u:User {id: $user_id})-[r:IN_CART]->(v:Variant {id: $variant_id}) DELETE r', {
+          user_id: user?.id,
+          variant_id: item.variant_id
+        })
+      })
+    )
+    const paymentLink = await payos.createPaymentLink({
+      cancelUrl: 'fashionfushion://Result',
+      returnUrl: 'fashionfushion://Result',
+      orderCode: newOrder.id,
+      amount: newOrder.amount,
+      description: `Thanh toán đơn hàng ${newOrder.id}`
+    })
+    const orderUpdate = await prisma.order.update({
+      where: {
+        id: newOrder.id
+      },
+      data: {
+        payment_link: paymentLink
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', orderUpdate))
   } catch (error: any) {
     next(error)
   }
@@ -348,8 +378,37 @@ export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next:
     const shipping = await getOrderWithStateService(ORDER_STATE.SHIPPING, user.id)
     const done = await getOrderWithStateService(ORDER_STATE.DONE, user.id)
     const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
   } catch (error: any) {
+    next(error)
+  }
+}
+
+export const payosTransferHandler = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    console.log('payment handler')
+    const webhookData = payos.verifyPaymentWebhookData(req.body)
+
+    if (['Ma giao dich thu nghiem', 'VQRIO123'].includes(webhookData.description)) {
+      return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+    }
+    const io = req.io
+    if (io) {
+      io.to(`order_${webhookData.orderCode}`).emit('paymentUpdated', {
+        orderId: webhookData.orderCode,
+        status: 'PAID'
+      })
+    }
+    await prisma.order.update({
+      where: {
+        id: webhookData.orderCode
+      },
+      data: {
+        transaction_at: dayjs(webhookData.transactionDateTime).toDate(),
+        webhook_data: webhookData
+      }
+    })
+  } catch (error) {
     next(error)
   }
 }

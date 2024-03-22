@@ -51,6 +51,7 @@ export const MESSAGE = {
   ERROR_APPLICATION_TIME: 'Error application time',
   ERROR_PRICE: 'Error price',
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
+  ORDER_ALREADY_PAID: 'Order already paid',
   STAFF_NOT_FOUND: 'Staff not found',
   REVIEW_NOT_FOUND: 'Review not found',
 } as const
@@ -69,7 +70,7 @@ export const VOUCHER_TYPE = {
   CATEGORY: 'CATEGORY',
   PRODUCT: 'PRODUCT',
   VARIANT: 'VARIANT',
-  ALL: 'ALL',
+  ALL: 'ALL'
 }
 
 export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
