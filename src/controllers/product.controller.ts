@@ -19,7 +19,6 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import axios, { AxiosError } from 'axios'
 import { deleteFilesImageService, uploadFilesImageService } from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
@@ -568,4 +567,3 @@ export const getColor = async (req: Request, res: Response, next: NextFunction) 
     next(error)
   }
 }
-

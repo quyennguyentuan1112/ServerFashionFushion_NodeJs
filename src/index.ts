@@ -30,10 +30,12 @@ const io = new Server(httpServer, {
 io.on('connection', (socket) => {
   try {
     socket.on('joinOrderRoom', async (orderId) => {
-      socket.join(`order-${orderId}`)
+      console.log('joinOrderRoom', orderId)
+      socket.join(`order_${orderId}`)
     })
     socket.on('leaveOrderRoom', async (orderId) => {
-      socket.leave(`order-${orderId}`)
+      console.log('leaveOrderRoom', orderId)
+      socket.leave(`order_${orderId}`)
     })
   } catch (error) {
     logger.error(error)
