@@ -389,35 +389,28 @@ export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next:
 export const payosTransferHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
     console.log('payment handler')
-    // const webhookData = payos.verifyPaymentWebhookData(req.body)
+    const webhookData = payos.verifyPaymentWebhookData(req.body)
 
-    // if (['Ma giao dich thu nghiem', 'VQRIO123'].includes(webhookData.description)) {
-    //   return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
-    // }
-    // const io = req.io
-    // if (io) {
-    //   io.to(`order_${webhookData.orderCode}`).emit('paymentUpdated', {
-    //     orderId: webhookData.orderCode,
-    //     status: 'PAID'
-    //   })
-    // }
-    // await prisma.order.update({
-    //   where: {
-    //     id: webhookData.orderCode
-    //   },
-    //   data: {
-    //     transaction_at: dayjs(webhookData.transactionDateTime).toDate(),
-    //     webhook_data: webhookData
-    //   }
-    // })
+    if (['Ma giao dich thu nghiem', 'VQRIO123'].includes(webhookData.description)) {
+      return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+    }
     const io = req.io
     if (io) {
-      console.log('OK')
-      io.to(`order_${26}`).emit('paymentUpdated', {
-        orderId: 26,
+      io.to(`order_${webhookData.orderCode}`).emit('paymentUpdated', {
+        orderId: webhookData.orderCode,
         status: 'PAID'
       })
     }
+    await prisma.order.update({
+      where: {
+        id: webhookData.orderCode
+      },
+      data: {
+        transaction_at: dayjs(webhookData.transactionDateTime).toDate(),
+        webhook_data: webhookData
+      }
+    })
+
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error) {
     next(error)
