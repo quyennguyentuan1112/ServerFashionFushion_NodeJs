@@ -177,7 +177,10 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
         id: parseInt(category_id)
       }
     })
-    await session.run('MATCH (m:Category {id: $id}) SET m.name = $name', { id: parseInt(category_id), name })
+    await session.run('MATCH (m:Category {id: $id}) SET m.name = $name', {
+      id: parseInt(category_id),
+      name: name ? name : category.name
+    })
 
     // Nếu thay đổi parent_category_id thì cập nhật lại mối quan hệ
     if (parent_category_id && parseInt(parent_category_id) !== category.parent_category_id) {

@@ -12,7 +12,7 @@ export type ICreateCategory = Static<typeof createCategorySchema>
 export const updateCategorySchema = Type.Object({
   name: Type.Optional(nameSchema),
   category_id: numberSchema,
-  parent_category_id: Type.Optional(numberSchema),
+  parent_category_id: Type.Optional(Type.Union([numberSchema, Type.String({ pattern: 'null' })])),
   child_categories_id: Type.Optional(Type.Array(numberSchema))
 })
 
