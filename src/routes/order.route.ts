@@ -23,7 +23,7 @@ import {
 const router = express.Router()
 
 const OrderRoute = (app: Express) => {
-  router.post('/payment/transfer', validate({ schema: payosHandlePaymentSchema, part: 'body' }), payosTransferHandler)
+  router.post('/payment/transfer', payosTransferHandler)
 
   router.post('/create', validateUser, validate({ schema: createOrderSchema, part: 'body' }), createOrder)
   router.get('/user', validateUser, getOrderOfUser)

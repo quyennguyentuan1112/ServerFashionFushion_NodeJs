@@ -45,6 +45,7 @@ export type IGetOrderOfUserFromAdmin = Static<typeof getOrderOfUserFromAdminSche
 export const payosHandlePaymentSchema = Type.Object({
   code: Type.String(),
   desc: Type.String(),
+  success: Type.Boolean(),
   data: Type.Object({
     orderCode: Type.Number(),
     amount: Type.Number(),
@@ -56,12 +57,12 @@ export const payosHandlePaymentSchema = Type.Object({
     paymentLinkId: Type.String(),
     code: Type.String(),
     desc: Type.String(),
-    counterAccountBankId: Type.String(),
-    counterAccountBankName: Type.String(),
-    counterAccountName: Type.String(),
-    counterAccountNumber: Type.String(),
-    virtualAccountName: Type.String(),
-    virtualAccountNumber: Type.String()
+    counterAccountBankId: Type.Optional(Type.String()),
+    counterAccountBankName: Type.Optional(Type.String()),
+    counterAccountName: Type.Optional(Type.String()),
+    counterAccountNumber: Type.Optional(Type.String()),
+    virtualAccountName: Type.Optional(Type.String()),
+    virtualAccountNumber: Type.Optional(Type.String())
   }),
   signature: Type.String()
 })
