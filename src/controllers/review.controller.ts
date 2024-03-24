@@ -110,8 +110,8 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
           }
         })
         if (product) {
-          console.log("product_id", product.id);
-          
+          console.log('product_id', product.id)
+
           await updateAvgRating(product.id)
         }
       } catch (error) {
@@ -161,12 +161,11 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
       }
     })
     if (product) {
-      console.log("product_id", product.id);
-      
+      console.log('product_id', product.id)
+
       await updateAvgRating(product.id)
     }
 
-    
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -201,6 +200,9 @@ export const getReviewByProduct = async (req: Request, res: Response, next: Next
           }
         }
       },
+      orderBy: {
+        created_at: 'desc'
+      },
       include: {
         order_detail: {
           select: {
@@ -222,14 +224,14 @@ export const getReviewByProduct = async (req: Request, res: Response, next: Next
             email: true,
             id: true,
             name: true,
-            phone_number: true
+            phone_number: true,
+            image: true
           }
         }
       }
     })
 
-
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', {product, reviews}))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { product, reviews }))
   } catch (error: any) {
     next(error)
   }
@@ -243,7 +245,7 @@ export const getReviewByUser = async (req: Request, res: Response, next: NextFun
         id: parseInt(user_id)
       }
     })
-    if (!user) throw new AppError("BAD_REQUEST", "USER_NOT_FOUND")
+    if (!user) throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
     const reviews = await prisma.review.findMany({
       where: {
         user_id: user.id
@@ -270,10 +272,10 @@ export const getReviewByUser = async (req: Request, res: Response, next: NextFun
               }
             }
           }
-        },
+        }
       }
     })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', {user, reviews}))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { user, reviews }))
   } catch (error: any) {
     next(error)
   }
