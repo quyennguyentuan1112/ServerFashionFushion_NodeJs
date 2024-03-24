@@ -3,7 +3,7 @@ import { AppError } from '@/config/appError'
 import { resultTemplate } from '@/utils/result-template'
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
-import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IUpdateOrderState } from '@/schema/order.schema'
+import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IGetOrderOfUserWithState, IUpdateOrderState } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
@@ -408,6 +408,61 @@ export const payosTransferHandler = async (req: Request, res: Response, next: Ne
 
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error) {
+    next(error)
+  }
+}
+
+export const getOrderOfUserWithState = async (req: Request, res: Response, next: NextFunction) => {
+  const {state, page, limit} = req.query as IGetOrderOfUserWithState
+  const user = req.user
+  if (!user) {
+    throw new AppError('BAD_REQUEST','USER_NOT_FOUND')
+  }
+  try {
+    const orders = await prisma.order.findMany({
+      where: {
+        state: state,
+        recipient_information: {
+          user_id: user.id,
+        }
+      },
+      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
+      take: limit ? parseInt(limit) : 10,
+      orderBy: {
+        created_at: 'desc'
+      },
+      include: {
+        recipient_information: true,
+        shipping_method: true,
+        order_detail: {
+          take: 1,
+          select: {
+            quantity: true,
+            price: true,
+            variant: {
+              select: {
+                size: true,
+                product: {
+                  select: {
+                    id: true,
+                    name: true
+                  }
+                },
+                color: {
+                  select: {
+                    id: true,
+                    name: true
+                  }
+                }
+              }
+            }
+          }
+        },
+        payment_method: true
+      }
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
+  } catch (error: any) {
     next(error)
   }
 }

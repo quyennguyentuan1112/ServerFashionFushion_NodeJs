@@ -1,3 +1,4 @@
+import { AppError } from '@/config/appError'
 import axios, { AxiosError } from 'axios'
 
 export const uploadFilesImageService = async (imagesId: string[], locations: string[]) => {
@@ -46,5 +47,18 @@ export const deleteFilesImageService = async (image_id: string) => {
       console.error('Request failed with unknown error:', error)
       // Handle unknown errors
     }
+  }
+}
+
+export const searchByImageBase64 = async (base64Image: string) => {
+  try {
+    const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/search_base64/`, {
+      image_base64: base64Image,
+    });
+    const images_id = response.data.similar_images_id
+    console.log("images_id", images_id);
+    return images_id
+  } catch (error) {
+    throw new AppError('BAD_REQUEST', 'FAILED')
   }
 }

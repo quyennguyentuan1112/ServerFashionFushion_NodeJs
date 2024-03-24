@@ -67,3 +67,10 @@ export const payosHandlePaymentSchema = Type.Object({
   signature: Type.String()
 })
 export type IPayosHandlePayment = Static<typeof payosHandlePaymentSchema>
+
+export const getOrderOfUserWithStateSchema = Type.Object({
+  state: Type.String(),
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema)
+})
+export type IGetOrderOfUserWithState = Static<typeof getOrderOfUserWithStateSchema>
