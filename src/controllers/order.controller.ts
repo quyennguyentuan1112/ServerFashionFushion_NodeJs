@@ -212,7 +212,12 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
                   select: {
                     id: true,
                     name: true,
-                    product_image: true
+                    product_image: {
+                      select: {
+                        image: true,
+                        color_id: true
+                      }
+                    }
                   }
                 },
                 id: true,
