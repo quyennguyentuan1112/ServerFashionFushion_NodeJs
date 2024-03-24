@@ -19,7 +19,8 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import { deleteFilesImageService, uploadFilesImageService } from '@/services/product.service'
+import { deleteFilesImageService, searchByImageBase64, uploadFilesImageService } from '@/services/product.service'
+import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -329,25 +330,24 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
   }
 }
 
-// export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-//   const file = req.file
-//   try {
-//     if (!file) {
-//       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
-//     }
-//     let formData = new FormData();
-//     formData.append('image_file', fs.createReadStream(file.path));
-//     const response = await axios.post('http://localhost:8000/search/', formData, {
-//       headers: {
-//         'Content-Type': 'application/octet-stream' // Set Content-Type to binary data
-//       }
-//     })
-//     const images_id = response.data
-//     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
-//   } catch (error: any) {
-//     next(error)
-//   }
-// }
+export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
+  const file = req.file
+  try {
+    if (!file) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
+    if (!file.buffer) {
+      return res.status(400).send('Invalid file');
+    }
+    const base64Image = file.buffer.toString('base64')
+    
+    const images_id = await searchByImageBase64(base64Image)
+    console.log("images_id", images_id);
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
+  } catch (error: any) {
+    next(error)
+  }
+}
 
 export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
   const { search_string } = req.body as ISearchProductByName
