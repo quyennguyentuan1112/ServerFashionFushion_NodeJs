@@ -140,19 +140,22 @@ export const getFromWish = async (req: Request, res: Response, next: NextFunctio
     )
     const products_id = data.records.map((record) => record.get('p').properties.id)
     const products = await prisma.product.findMany({
-      where: {
-        id: {
-          in: products_id
-        }
-      },
-      include: {
+      select: {
+        id: true,
+        name: true,
         product_image: {
           select: {
             image: true
-          }
+          },
+          take: 1
         },
         variants: {
           take: 1
+        }
+      },
+      where: {
+        id: {
+          in: products_id
         }
       }
     })
