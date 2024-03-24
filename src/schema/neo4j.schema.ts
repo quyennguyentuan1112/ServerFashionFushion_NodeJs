@@ -22,13 +22,13 @@ export const deleteFromCartSchema = Type.Object({
 export type IDeleteFromCart = Static<typeof deleteFromCartSchema>
 
 export const addToWishSchema = Type.Object({
-  variant_id: Type.Number({ minimum: 1 })
+  product_id: Type.Number({ minimum: 1 })
 })
 
 export type IAddToWish = Static<typeof addToWishSchema>
 
 export const deleteFromWishSchema = Type.Object({
-  variant_id: numberSchema
+  product_id: numberSchema
 })
 
 export type IDeleteFromWish = Static<typeof deleteFromWishSchema>
