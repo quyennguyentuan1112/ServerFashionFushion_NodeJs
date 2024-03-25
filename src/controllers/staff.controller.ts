@@ -24,7 +24,7 @@ export const staffLogin = async (req: Request, res: Response, next: NextFunction
       throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
     }
     const token = createJSONToken(staff.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token }))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { token: token, staff }))
   } catch (error: any) {
     next(error)
   }

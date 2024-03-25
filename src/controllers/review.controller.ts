@@ -4,9 +4,9 @@ import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { ICreateReview, IDeleteReview, IGetReviewsByProduct, IGetReviewsByUser } from '@/schema/review.schema'
-import * as toxicity from '@tensorflow-models/toxicity'
+
 import { ORDER_STATE } from '@/config/constants'
-import { updateAvgRating } from '@/services/review.service'
+import { updateAvgRating, validateContentReview } from '@/services/review.service'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -51,35 +51,7 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
       try {
         let is_disable: boolean | string = false
         if (reviewInfo.content) {
-          is_disable = badWords(String(reviewInfo.content), { validate: true })
-          if (!is_disable) {
-            const threshold = 0.9
-            const model = await toxicity.load(threshold, [
-              'identity_attack',
-              'insult',
-              'obscene',
-              'severe_toxicity',
-              'sexual_explicit',
-              'threat',
-              'toxicity'
-            ])
-            const result = await model.classify(reviewInfo.content)
-            console.log('result:', result)
-
-            for (let i = 0; i < result.length; i++) {
-              const results = result[i].results
-
-              for (let j = 0; j < results.length; j++) {
-                if (results[j].match === true) {
-                  is_disable = true
-                  break
-                }
-              }
-              if (is_disable) {
-                break
-              }
-            }
-          }
+          is_disable = await validateContentReview(reviewInfo.content) 
         }
         const review = await prisma.review.create({
           data: {
@@ -110,8 +82,6 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
           }
         })
         if (product) {
-          console.log('product_id', product.id)
-
           await updateAvgRating(product.id)
         }
       } catch (error) {
