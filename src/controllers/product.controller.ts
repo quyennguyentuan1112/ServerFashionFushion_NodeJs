@@ -19,7 +19,12 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import { deleteFilesImageService, searchByImageBase64, uploadFilesImageService } from '@/services/product.service'
+import {
+  deleteFilesImageService,
+  getNewProductService,
+  searchByImageBase64,
+  uploadFilesImageService
+} from '@/services/product.service'
 import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
@@ -337,12 +342,12 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
     if (!file.buffer) {
-      return res.status(400).send('Invalid file');
+      return res.status(400).send('Invalid file')
     }
     const base64Image = file.buffer.toString('base64')
-    
+
     const images_id = await searchByImageBase64(base64Image)
-    console.log("images_id", images_id);
+    console.log('images_id', images_id)
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
   } catch (error: any) {
     next(error)
@@ -521,38 +526,12 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
 }
 
 export const getNewProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit } = req.query as IGetProductNew
+  const { limit, root_category_id } = req.query as IGetProductNew
   try {
-    const products = await prisma.product.findMany({
-      take: limit ? parseInt(limit) : 6,
-      orderBy: {
-        created_at: 'desc'
-      },
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            id: true,
-            image: true,
-            color_id: true
-          }
-        },
-        variants: {
-          take: 1,
-          select: {
-            id: true,
-            price_sale: true,
-            color_id: true,
-            price_export: true
-          }
-        }
-      }
-    })
-    // Lọc ảnh theo Variant_id
-    products.map((product) => {
-      product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0].color_id)
-    })
+    const products = await getNewProductService(
+      limit ? parseInt(limit) : undefined,
+      root_category_id ? parseInt(root_category_id) : undefined
+    )
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)

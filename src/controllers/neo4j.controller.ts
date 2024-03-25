@@ -134,10 +134,12 @@ export const getFromWish = async (req: Request, res: Response, next: NextFunctio
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
+
     const data = await session.run(
       'MATCH (u:User {id: $id})-[r:IN_WISH]->(p:Product) RETURN p ORDER BY r.created_at DESC',
       { id: user.id }
     )
+
     const products_id = data.records.map((record) => record.get('p').properties.id)
     const products = await prisma.product.findMany({
       select: {
@@ -151,6 +153,15 @@ export const getFromWish = async (req: Request, res: Response, next: NextFunctio
         },
         variants: {
           take: 1
+        },
+        category: {
+          select: {
+            parent_category: {
+              select: {
+                parent_category_id: true
+              }
+            }
+          }
         }
       },
       where: {
