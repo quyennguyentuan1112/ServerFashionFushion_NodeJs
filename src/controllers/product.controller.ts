@@ -410,12 +410,12 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
             in: list_pattern || undefined
           },
           avg_rating: {
-            gte: min_avg_rating
+            gte: min_avg_rating || undefined
           }
         },
         price_sale: {
-          lte: max_price,
-          gte: min_price
+          lte: max_price || undefined,
+          gte: min_price || undefined
         },
         color_id: {
           in: list_color_id || undefined

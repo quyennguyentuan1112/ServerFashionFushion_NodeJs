@@ -466,3 +466,59 @@ export const getOrderOfUserWithState = async (req: Request, res: Response, next:
     next(error)
   }
 }
+
+export const orderDetailOfUserNotYetReview = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user
+  try {
+    if (!user) {
+      throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
+    }
+    const orderDetail = await prisma.order_detail.findMany({
+      where: {
+        order: {
+          recipient_information:{
+            user_id: user.id
+          }
+        },
+        review: {
+          none: {}
+        }
+      },
+      include: {
+        variant: {
+          select: {
+            color: {
+              select: {
+                id: true,
+                name: true
+              }
+            },
+            product: {
+              select: {
+                id: true,
+                name: true
+              }
+            },
+            size: true,
+          }
+        }
+      }
+    })
+
+    let result = await Promise.all(orderDetail.map(async (item) => {
+      let image = await prisma.product_image.findFirst({
+        where:{
+          product_id: item.variant.product.id,
+          color_id: item.variant.color.id
+        },
+        select: {
+          image: true
+        }
+      })
+      return {...item, image}
+    }))
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
