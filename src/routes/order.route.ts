@@ -11,7 +11,8 @@ import {
   getOrderOfUserWithState,
   payosTransferHandler,
   updateOrderStateAdmin,
-  updateOrderStateUser
+  updateOrderStateUser,
+  orderDetailOfUserNotYetReview
 } from '@/controllers/order.controller'
 import {
   createOrderSchema,
@@ -39,6 +40,7 @@ const OrderRoute = (app: Express) => {
   router.get('/user-state', validateUser, validate({schema: getOrderOfUserWithStateSchema, part: 'query' }), getOrderOfUserWithState)
   router.patch('/state-admin', validate({ schema: updateOrderStateSchema, part: 'query' }), updateOrderStateAdmin)
   router.get('/', getAllOrder)
+  router.get('/not-review', validateUser, orderDetailOfUserNotYetReview)
   router.get('/admin/user', validate({ schema: getOrderOfUserFromAdminSchema, part: 'query' }), getOrderOfUserFromAdmin)
   return app.use('/order', router)
 }
