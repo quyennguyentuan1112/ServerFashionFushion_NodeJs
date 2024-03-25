@@ -348,6 +348,28 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
 
     const images_id = await searchByImageBase64(base64Image)
     console.log('images_id', images_id)
+    let products_id: number[] = []
+    images_id.array.forEach(async (element: string) => {
+      const result = await prisma.product.findFirst({
+        where: {
+          id: {
+            notIn: products_id
+          },
+          product_image: {
+            some: {
+              id: parseInt(element)
+            }
+          }
+        },
+        select: {
+          id: true
+        }
+      })
+      if (result) {
+        products_id.push(result.id)
+      }
+    })
+    
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
   } catch (error: any) {
     next(error)
