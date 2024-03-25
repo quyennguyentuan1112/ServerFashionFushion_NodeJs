@@ -195,8 +195,24 @@ export const addToWish = async (req: Request, res: Response, next: NextFunction)
         { user_id: user.id, product_id: product_id, created_at: dayjs().unix() }
       )
     }
+    const category = await prisma.product.findUnique({
+      select: {
+        category: {
+          select: {
+            parent_category: {
+              select: {
+                parent_category_id: true
+              }
+            }
+          }
+        }
+      },
+      where: {
+        id: product_id
+      }
+    })
 
-    return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', { category }))
   } catch (error: any) {
     next(error)
   }
