@@ -46,7 +46,7 @@ const UserRoute = (app: Express) => {
   router.get('/', getAllUser)
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
-  router.get('/detail', validate({schema: getUserDetailSchema, part: "query"}), getUserDetail)
+  router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
 
   router.use(validateUser)
   router.get('/recipient', getRecipientOfUser)
