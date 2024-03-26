@@ -45,3 +45,10 @@ export const getViewedProductSchema = Type.Object({
 })
 
 export type IGetViewedProduct = Static<typeof getViewedProductSchema>
+
+export const getRecommendProductFromUserSchema = Type.Object({
+  limit: Type.Optional(numberSchema),
+  page: Type.Optional(numberSchema)
+})
+
+export type IGetRecommendProductFromUser = Static<typeof getRecommendProductFromUserSchema>
