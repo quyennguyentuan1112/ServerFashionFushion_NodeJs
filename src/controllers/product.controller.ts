@@ -26,6 +26,7 @@ import {
   uploadFilesImageService
 } from '@/services/product.service'
 import axios from 'axios'
+import { or } from 'ajv/dist/compile/codegen'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -346,31 +347,48 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
     }
     const base64Image = file.buffer.toString('base64')
 
-    const images_id = await searchByImageBase64(base64Image)
+    const images_id: string[] = await searchByImageBase64(base64Image)
     console.log('images_id', images_id)
-    let products_id: number[] = []
-    images_id.array.forEach(async (element: string) => {
-      const result = await prisma.product.findFirst({
+    const new_images_id = images_id.map(str => parseInt(str))
+    const variantInfo = await prisma.product_image.findMany({
+      where: {
+        id: {
+          in: new_images_id
+        }
+      },
+      distinct: ['color_id', 'product_id'],
+      select: {
+        color_id: true,
+        product_id: true,
+        image: true
+      }
+    })
+
+    let variant = await Promise.all(variantInfo.map(async (element) => {
+      const result = await prisma.variant.findFirst({
         where: {
-          id: {
-            notIn: products_id
-          },
-          product_image: {
-            some: {
-              id: parseInt(element)
-            }
-          }
+          product_id: element.product_id,
+          color_id: element.color_id
         },
         select: {
-          id: true
+          price_export: true,
+          price_sale: true,
+          id: true,
+          remain_quantity: true,
+          product: {
+            select: {
+              id: true,
+              name: true
+            }
+          }
         }
       })
       if (result) {
-        products_id.push(result.id)
+        const image = element.image
+        return {...result, image}
       }
-    })
-    
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
+    }))
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
     next(error)
   }
