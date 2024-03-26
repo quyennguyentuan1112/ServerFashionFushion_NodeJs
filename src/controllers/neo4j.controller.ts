@@ -240,14 +240,13 @@ export const getViewedProduct = async (req: Request, res: Response, next: NextFu
   try {
     const user = req.user
     const query = req.query as IGetViewedProduct
-    const limit = query.limit ? parseInt(query.limit) : 10
     const page = query.page ? parseInt(query.page) : 1
+    const limit = query.limit ? parseInt(query.limit) : 10 // Parse the limit value to an integer
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const data = await session.run(
-      'MATCH (u:User {id: $id})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC LIMIT $limit SKIP $skip',
-      { id: user.id, limit, skip: (page - 1) * limit }
+      `MATCH (u:User {id: ${user.id}})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC SKIP ${(page - 1) * limit} LIMIT ${limit}`
     )
     const products_id = data.records.map((record) => record.get('p').properties.id)
     const result: any[] = []
