@@ -7,6 +7,7 @@ import {
   IAddViewedProduct,
   IDeleteFromCart,
   IDeleteFromWish,
+  IGetViewedProduct,
   IUpdateToCart
 } from '@/schema/neo4j.schema'
 import { resultTemplate } from '@/utils/result-template'
@@ -238,12 +239,15 @@ export const deleteFromWish = async (req: Request, res: Response, next: NextFunc
 export const getViewedProduct = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = req.user
+    const query = req.query as IGetViewedProduct
+    const limit = query.limit ? parseInt(query.limit) : 10
+    const page = query.page ? parseInt(query.page) : 1
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const data = await session.run(
-      'MATCH (u:User {id: 5})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC',
-      { id: user.id }
+      'MATCH (u:User {id: $id})-[r:VIEWED]->(p:Product) RETURN p ORDER BY r.created_at DESC LIMIT $limit SKIP $skip',
+      { id: user.id, limit, skip: (page - 1) * limit }
     )
     const products_id = data.records.map((record) => record.get('p').properties.id)
     const result: any[] = []

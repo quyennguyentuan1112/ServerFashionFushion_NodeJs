@@ -38,3 +38,10 @@ export const addViewedProductSchema = Type.Object({
 })
 
 export type IAddViewedProduct = Static<typeof addViewedProductSchema>
+
+export const getViewedProductSchema = Type.Object({
+  limit: Type.Optional(numberSchema),
+  page: Type.Optional(numberSchema)
+})
+
+export type IGetViewedProduct = Static<typeof getViewedProductSchema>
