@@ -241,7 +241,7 @@ export const getViewedProduct = async (req: Request, res: Response, next: NextFu
     const user = req.user
     const query = req.query as IGetViewedProduct
     const page = query.page ? parseInt(query.page) : 1
-    const limit = query.limit ? parseInt(query.limit) : 10 // Parse the limit value to an integer
+    const limit = query.limit ? parseInt(query.limit) : 10
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
