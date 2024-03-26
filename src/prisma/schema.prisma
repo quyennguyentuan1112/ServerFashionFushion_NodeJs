@@ -137,7 +137,6 @@ model Product_image {
   id         Int     @id @default(autoincrement())
   color_id   Int
   image      String
-  model      String?
   product_id Int
   color      Color   @relation(fields: [color_id], references: [id])
   product    Product @relation(fields: [product_id], references: [id])

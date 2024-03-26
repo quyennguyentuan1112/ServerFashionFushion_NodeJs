@@ -313,18 +313,21 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
     const query = req.query as IGetRecommendProductFromUser
     const page = query.page ? parseInt(query.page) : 1
     const limit = query.limit ? parseInt(query.limit) : 10
+    const root_category_id = query.root_category_id ? parseInt(query.root_category_id) : undefined
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const bought_cart_category =
-      await session.run(`MATCH (u:User {id: ${user.id}})-[r]->(v:Variant)<-[:HAS]-(p)-[:IS_IN]->(c:Category)
+      await session.run(`MATCH (u:User {id: ${user.id}})-[r]->(v:Variant)<-[:HAS]-(p)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+                                                      ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
                                                       RETURN c.id, r.created_at
                                                       ORDER BY r.created_at DESC LIMIT 10`)
 
     const viewed_wish_category =
-      await session.run(`MATCH (u:User {id: ${user.id}}) -[r]-> (p:Product)-[:IS_IN]->(c:Category)
-                                                      RETURN c.id, r.created_at
-                                                      ORDER BY r.created_at DESC LIMIT 10`)
+      await session.run(`MATCH (u:User {id: ${user.id}}) -[r]-> (p:Product)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+                        ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
+                        RETURN c.id, r.created_at
+                        ORDER BY r.created_at DESC LIMIT 10`)
     const viewed_wish_categories_id: { id: number; created_at: number }[] = bought_cart_category.records.map(
       (record) => ({
         id: record.get('c.id'),
