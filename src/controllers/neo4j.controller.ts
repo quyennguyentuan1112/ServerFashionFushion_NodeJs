@@ -259,7 +259,11 @@ export const getViewedProduct = async (req: Request, res: Response, next: NextFu
             select: {
               image: true,
               color_id: true
-            }
+            },
+            take: 1
+          },
+          variants: {
+            take: 1
           }
         },
         where: {
