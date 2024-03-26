@@ -37,6 +37,7 @@ import {
   addViewedProductSchema,
   deleteFromCartSchema,
   deleteFromWishSchema,
+  getViewedProductSchema,
   updateToCartSchema
 } from '@/schema/neo4j.schema'
 
@@ -77,7 +78,7 @@ const UserRoute = (app: Express) => {
   router.delete('/wish', validate({ schema: deleteFromWishSchema, part: 'query' }), deleteFromWish)
 
   // History View product
-  router.get('/viewed', getViewedProduct)
+  router.get('/viewed', validate({ schema: getViewedProductSchema, part: 'query' }), getViewedProduct)
   router.post('/viewed', validate({ schema: addViewedProductSchema, part: 'body' }), addViewedProduct)
   return app.use('/user', router)
 }
