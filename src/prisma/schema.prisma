@@ -66,8 +66,8 @@ model Product {
   analyze_product_monthly Analyze_product_monthly[]
   category                Category                  @relation(fields: [category_id], references: [id])
   product_apply_voucher   Product_apply_voucher[]
-  variants                Variant[]
   product_image           Product_image[]
+  variants                Variant[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -78,10 +78,12 @@ model Voucher {
   created_at             DateTime                 @default(now())
   started_at             DateTime
   expired_at             DateTime
-  quantity               Int
+  remaining_quantity     Int
+  used_quantity          Int                      @default(0)
   max_price              Int
   min_price_apply        Int
   percent_discount       Int
+  type                   String                   @default("ALL")
   category_apply_voucher Category_apply_voucher[]
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
@@ -135,10 +137,9 @@ model Product_image {
   id         Int     @id @default(autoincrement())
   color_id   Int
   image      String
-  model      String?
   product_id Int
-  product    Product @relation(fields: [product_id], references: [id])
   color      Color   @relation(fields: [color_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
 
   @@unique([color_id, product_id, image])
   @@index([product_id, id])
@@ -148,8 +149,8 @@ model Color {
   id         Int             @id @default(autoincrement())
   name       String          @unique
   color_code String          @unique
-  variant    Variant[]
   product    Product_image[]
+  variant    Variant[]
 
   @@index([id, name])
 }
@@ -171,19 +172,22 @@ model Order {
   id                       Int                   @id @default(autoincrement())
   state                    String
   description              String?
-  webhook_data             String?
-  amount                   Int
+  webhook_data             Json?
+  amount                   Float
   created_at               DateTime              @default(now())
-  updated_at               DateTime?
+  confirm_at               DateTime?
+  shipp_at                 DateTime?
+  done_at                  DateTime?
+  payment_link             Json?
   transaction_at           DateTime?
   recipient_information_id Int
   shipping_method_id       Int
   payment_method_id        Int
-  voucher_id               Int
+  voucher_id               Int?
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
-  vouder                   Voucher               @relation(fields: [voucher_id], references: [id])
+  voucher                  Voucher?              @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
   @@index([recipient_information_id, created_at(sort: Desc)])
@@ -206,6 +210,7 @@ model Review {
   image           String?
   content         String?
   created_at      DateTime     @default(now())
+  is_disable      Boolean      @default(false)
   user_id         Int
   order_detail_id Int
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
@@ -224,7 +229,7 @@ model Product_apply_voucher {
   id         Int     @id @default(autoincrement())
   product_id Int
   voucher_id Int
-  category   Product @relation(fields: [product_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
 }
 

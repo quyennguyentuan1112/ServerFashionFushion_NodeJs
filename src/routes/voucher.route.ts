@@ -6,6 +6,7 @@ import {
   createVoucher,
   deleteVoucher,
   getAllVoucher,
+  getVoucherDetail,
   updateUserOwnVoucher,
   updateVoucherInfo,
   updateVoucherRange,
@@ -14,6 +15,7 @@ import {
 import {
   createVoucherSchema,
   deleteVoucherSchema,
+  getVoucherDetailSchema,
   updateUserOwnVoucherSchema,
   updateVoucherInfoSchema,
   updateVoucherRangeSchema
@@ -29,6 +31,7 @@ const VoucherRoute = (app: Express) => {
   router.patch('/update-info', validate({ schema: updateVoucherInfoSchema, part: 'body' }), updateVoucherInfo)
   router.patch('/update-range', validate({ schema: updateVoucherRangeSchema, part: 'body' }), updateVoucherRange)
   router.patch('/user', validate({ schema: updateUserOwnVoucherSchema, part: 'body' }), updateUserOwnVoucher)
+  router.get('/range-all', validate({schema: getVoucherDetailSchema, part: "query"}), getVoucherDetail)
   return app.use('/voucher', router)
 }
 

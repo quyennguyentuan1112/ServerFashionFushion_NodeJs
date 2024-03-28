@@ -36,17 +36,41 @@ export const MESSAGE = {
   THIS_IS_NOT_YOURS: 'This is not yours',
   VOUCHER_NOT_FOUND: 'Voucher not found',
   PRODUCT_NOT_EXISTED: 'Product not existed',
-  VARIANT_NOT_EXISTED: 'Variant not existed'
+  VARIANT_NOT_EXISTED: 'Variant not existed',
+  PRODUCT_ALREADY_EXISTED: 'Product already existed',
+  RECIPIENT_NOT_FOUND: 'Recipient not found',
+  INVALID_VOUCHER: 'Invalid voucher',
+  ORDER_NOT_FOUND: 'Order not found',
+  ORDER_WAS_CANCELLED: 'Order was cancelled',
+  ORDER_IS_COMPLETED: 'Order was completed',
+  VARIANT_NOT_ENOUGH: 'Variant not enough',
+  USER_NOT_FOUND: 'User not found',
+  REVIEW_EXISTED: 'Review already exists',
+  ORDER_NOT_COMPLETED_YET: 'Order is not completed yet',
+  RANGE_LIST_AND_TYPE_UNLIKE: 'Range list and type are unlike',
+  ERROR_APPLICATION_TIME: 'Error application time',
+  ERROR_PRICE: 'Error price',
+  INVALID_VOUCHER_TYPE: 'Invalid voucher type',
+  ORDER_ALREADY_PAID: 'Order already paid',
+  STAFF_NOT_FOUND: 'Staff not found',
+  REVIEW_NOT_FOUND: 'Review not found',
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
 
 export const ORDER_STATE = {
-  WAITING: 'WATTING',
+  WAITING: 'WAITING',
   CONFIRM: 'CONFIRM',
   SHIPPING: 'SHIPPING',
   DONE: 'DONE',
   CANCEL: 'CANCEL'
+}
+
+export const VOUCHER_TYPE = {
+  CATEGORY: 'CATEGORY',
+  PRODUCT: 'PRODUCT',
+  VARIANT: 'VARIANT',
+  ALL: 'ALL'
 }
 
 export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']

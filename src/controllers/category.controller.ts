@@ -56,7 +56,8 @@ export const getCategory = async (req: Request, res: Response, next: NextFunctio
         },
         where: {
           parent_category_id: null
-        }
+        },
+        orderBy: { id: 'asc' }
       })
       return res.json(resultTemplate('SUCCESS', 'SUCCESS', category))
     }
@@ -175,6 +176,10 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
       where: {
         id: parseInt(category_id)
       }
+    })
+    await session.run('MATCH (m:Category {id: $id}) SET m.name = $name', {
+      id: parseInt(category_id),
+      name: name ? name : category.name
     })
 
     // Nếu thay đổi parent_category_id thì cập nhật lại mối quan hệ

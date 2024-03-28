@@ -5,9 +5,7 @@ import { hash, compare } from 'bcryptjs'
 
 import {
   ICreateUser,
-  ICreateStaff,
   IUserLogin,
-  IStaffLogin,
   ICreateRecipientInformation,
   IUpdateRecipientInformation,
   IRemoveRecipientInformation
@@ -16,6 +14,17 @@ import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { createJSONToken } from '@/utils/jwt'
 import { session } from '@/neo4j/configDbNeo4j'
+import dayjs from 'dayjs'
+import { IGetUserDetail } from '@/schema/user.schema'
+
+export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const users = await prisma.user.findMany()
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', users))
+  } catch (error: any) {
+    next(error)
+  }
+}
 
 export const createUser = async (req: Request, res: Response, next: NextFunction) => {
   const { name, email, password, phone_number }: ICreateUser = req.body
@@ -57,6 +66,7 @@ export const createUser = async (req: Request, res: Response, next: NextFunction
 
 export const userLogin = async (req: Request, res: Response, next: NextFunction) => {
   const { email, password }: IUserLogin = req.body
+  const now = dayjs()
   try {
     const user = await prisma.user.findUnique({
       where: {
@@ -72,6 +82,15 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     if (!isPassword) {
       throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
     }
+
+    await prisma.user.update({
+      where: {
+        id: user.id
+      },
+      data: {
+        last_login_at: now.toDate()
+      }
+    })
 
     const token = createJSONToken(user.id)
     return res.status(200).json(
@@ -192,3 +211,25 @@ export const removeRecipientInformation = async (req: Request, res: Response, ne
     next(error)
   }
 }
+
+export const getUserDetail = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.query as IGetUserDetail
+  try {
+    const user = await prisma.user.findFirst({
+      where: {
+        id: parseInt(user_id)
+      },
+      include: {
+        recipients: true
+      }
+    })
+    if (!user) {
+      throw new AppError("BAD_REQUEST", "USER_NOT_FOUND")
+    }
+    return res.status(200).json(resultTemplate("SUCCESS", "SUCCESS", user))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+

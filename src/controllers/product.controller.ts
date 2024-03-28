@@ -19,8 +19,12 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import axios, { AxiosError } from 'axios'
-import { deleteFilesImage, uploadFilesImage } from '@/services/product.service'
+import {
+  deleteFilesImageService,
+  getNewProductService,
+  searchByImageBase64,
+  uploadFilesImageService
+} from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -180,6 +184,10 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
 
     let locations: string[] = []
     let images_id: string[] = []
+    await session.run(
+      'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
+      { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
+    )
     await Promise.all(
       file.map(async (item) => {
         const image = await prisma.product_image.create({
@@ -194,15 +202,13 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
       })
     )
 
-    await uploadFilesImage(images_id, locations)
-
-    await session.run(
-      'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
-      { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
-    )
+    await uploadFilesImageService(images_id, locations)
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
+    file.map((item) => {
+      deleteImage(item.location)
+    })
     next(error)
   }
 }
@@ -288,7 +294,7 @@ export const createVariantImage = async (req: Request, res: Response, next: Next
         locations.push(item.location)
       })
     )
-    await uploadFilesImage(images_id, locations)
+    await uploadFilesImageService(images_id, locations)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -304,7 +310,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
     }
     await deleteImage(variantImage.image)
     await prisma.product_image.delete({ where: { id } })
-    await deleteFilesImage(id.toString())
+    await deleteFilesImageService(id.toString())
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -330,25 +336,65 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
   }
 }
 
-// export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-//   const file = req.file 
-//   try {
-//     if (!file) {
-//       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
-//     }
-//     let formData = new FormData();
-//     formData.append('image_file', fs.createReadStream(file.path));
-//     const response = await axios.post('http://localhost:8000/search/', formData, {
-//       headers: {
-//         'Content-Type': 'application/octet-stream' // Set Content-Type to binary data
-//       }
-//     })
-//     const images_id = response.data
-//     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', images_id))
-//   } catch (error: any) {
-//     next(error)
-//   }
-// }
+export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
+  const file = req.file
+  try {
+    if (!file) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
+    if (!file.buffer) {
+      return res.status(400).send('Invalid file')
+    }
+    const base64Image = file.buffer.toString('base64')
+
+    const images_id: string[] = await searchByImageBase64(base64Image)
+    console.log('images_id', images_id)
+    const new_images_id = images_id.map((str) => parseInt(str))
+    const variantInfo = await prisma.product_image.findMany({
+      where: {
+        id: {
+          in: new_images_id
+        }
+      },
+      distinct: ['color_id', 'product_id'],
+      select: {
+        color_id: true,
+        product_id: true,
+        image: true
+      }
+    })
+
+    let variant = await Promise.all(
+      variantInfo.map(async (element) => {
+        const result = await prisma.variant.findFirst({
+          where: {
+            product_id: element.product_id,
+            color_id: element.color_id
+          },
+          select: {
+            price_export: true,
+            price_sale: true,
+            id: true,
+            remain_quantity: true,
+            product: {
+              select: {
+                id: true,
+                name: true
+              }
+            }
+          }
+        })
+        if (result) {
+          const image = element.image
+          return { ...result, image }
+        }
+      })
+    )
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
+  } catch (error: any) {
+    next(error)
+  }
+}
 
 export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
   const { search_string } = req.body as ISearchProductByName
@@ -406,12 +452,12 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
             in: list_pattern || undefined
           },
           avg_rating: {
-            gte: min_avg_rating
+            gte: min_avg_rating || undefined
           }
         },
         price_sale: {
-          lte: max_price,
-          gte: min_price
+          lte: max_price || undefined,
+          gte: min_price || undefined
         },
         color_id: {
           in: list_color_id || undefined
@@ -463,7 +509,10 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
         }
       }
     })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { productData }))
+    if (!productData) {
+      throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
+    }
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
   } catch (error: any) {
     next(error)
   }
@@ -519,32 +568,12 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
 }
 
 export const getNewProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit } = req.query as IGetProductNew
+  const { limit, root_category_id } = req.query as IGetProductNew
   try {
-    const products = await prisma.product.findMany({
-      take: limit ? parseInt(limit) : 6,
-      orderBy: {
-        created_at: 'desc'
-      },
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            id: true,
-            image: true
-          }
-        },
-        variants: {
-          take: 1,
-          select: {
-            id: true,
-            price_sale: true,
-            price_export: true
-          }
-        }
-      }
-    })
+    const products = await getNewProductService(
+      limit ? parseInt(limit) : undefined,
+      root_category_id ? parseInt(root_category_id) : undefined
+    )
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)

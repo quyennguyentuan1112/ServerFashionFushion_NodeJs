@@ -1,9 +1,11 @@
 import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
 import { validateUser } from '@/middlewares/user.middleware'
+import { uploadImage } from './../services/s3.service'
 import {
   createRecipientInformationSchema,
   createUserSchema,
+  getUserDetailSchema,
   removeRecipientInformationSchema,
   updateRecipientInformationSchema,
   userLoginSchema
@@ -11,19 +13,43 @@ import {
 import {
   createRecipientInformation,
   createUser,
+  getAllUser,
   getRecipientOfUser,
+  getUserDetail,
   removeRecipientInformation,
   updateRecipientInformation,
   userLogin
 } from '@/controllers/user.controller'
-import { addToCart, deleteFromCart, getFromCart, updateToCart } from '@/controllers/neo4j.controller'
-import { addToCartSchema, deleteFromCartSchema, updateToCartSchema } from '@/schema/neo4j.schema'
+import {
+  addToCart,
+  addToWish,
+  addViewedProduct,
+  deleteFromCart,
+  deleteFromWish,
+  getFromCart,
+  getFromWish,
+  getRecommendProductFromUser,
+  getViewedProduct,
+  updateToCart
+} from '@/controllers/neo4j.controller'
+import {
+  addToCartSchema,
+  addToWishSchema,
+  addViewedProductSchema,
+  deleteFromCartSchema,
+  deleteFromWishSchema,
+  getRecommendProductFromUserSchema,
+  getViewedProductSchema,
+  updateToCartSchema
+} from '@/schema/neo4j.schema'
 
 const router = express.Router()
 
 const UserRoute = (app: Express) => {
+  router.get('/', getAllUser)
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
+  router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
 
   router.use(validateUser)
   router.get('/recipient', getRecipientOfUser)
@@ -42,10 +68,27 @@ const UserRoute = (app: Express) => {
     validate({ schema: removeRecipientInformationSchema, part: 'query' }),
     removeRecipientInformation
   )
+  // Cart
   router.get('/cart', getFromCart)
   router.post('/cart', validate({ schema: addToCartSchema, part: 'body' }), addToCart)
   router.patch('/cart', validate({ schema: updateToCartSchema, part: 'body' }), updateToCart)
-  router.delete('/cart', validate({ schema: deleteFromCartSchema, part: 'body' }), deleteFromCart)
+  router.delete('/cart', validate({ schema: deleteFromCartSchema, part: 'query' }), deleteFromCart)
+
+  // Wish
+  router.get('/wish', getFromWish)
+  router.post('/wish', validate({ schema: addToWishSchema, part: 'body' }), addToWish)
+  router.delete('/wish', validate({ schema: deleteFromWishSchema, part: 'query' }), deleteFromWish)
+
+  // History View product
+  router.get('/viewed', validate({ schema: getViewedProductSchema, part: 'query' }), getViewedProduct)
+  router.post('/viewed', validate({ schema: addViewedProductSchema, part: 'body' }), addViewedProduct)
+
+  // Recommendation by user
+  router.get(
+    '/recommendbyuser',
+    validate({ part: 'query', schema: getRecommendProductFromUserSchema }),
+    getRecommendProductFromUser
+  )
   return app.use('/user', router)
 }
 
