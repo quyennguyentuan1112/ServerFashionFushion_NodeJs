@@ -17,16 +17,12 @@ export const createUserSchema = Type.Object({
 
 export type ICreateUser = Static<typeof createUserSchema>
 
-
-
 export const userLoginSchema = Type.Object({
   email: emailSchema,
   password: passwordSchema
 })
 
 export type IUserLogin = Static<typeof userLoginSchema>
-
-
 
 export const createRecipientInformationSchema = Type.Object({
   name: nameSchema,
@@ -52,11 +48,7 @@ export const removeRecipientInformationSchema = Type.Object({
 
 export type IRemoveRecipientInformation = Static<typeof removeRecipientInformationSchema>
 
-
 export const getUserDetailSchema = Type.Object({
-  user_id: numberSchema,
+  user_id: numberSchema
 })
 export type IGetUserDetail = Static<typeof getUserDetailSchema>
-
-
-
