@@ -14,6 +14,7 @@ import OrderRoute from '@/routes/order.route'
 import ReviewRoute from '@/routes/review.route'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+import FakeReviewRoute from './routes/fake-review.route'
 var bodyParser = require('body-parser')
 
 dotenv.config()
@@ -58,6 +59,7 @@ VoucherRoute(app)
 StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
+FakeReviewRoute(app)
 
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)

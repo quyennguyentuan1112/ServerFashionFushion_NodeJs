@@ -68,6 +68,7 @@ model Product {
   product_apply_voucher   Product_apply_voucher[]
   product_image           Product_image[]
   variants                Variant[]
+  Fake_review_product     Fake_review_product[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -137,7 +138,6 @@ model Product_image {
   id         Int     @id @default(autoincrement())
   color_id   Int
   image      String
-  model      String?
   product_id Int
   color      Color   @relation(fields: [color_id], references: [id])
   product    Product @relation(fields: [product_id], references: [id])
@@ -249,4 +249,15 @@ model Analyze_product_monthly {
   quantity   Int
   product_id Int
   product    Product @relation(fields: [product_id], references: [id])
+}
+
+model Fake_review_product {
+  id          Int      @id @default(autoincrement())
+  product_id  Int
+  product     Product  @relation(fields: [product_id], references: [id])
+  content     String?
+  star        Int      @default(5)
+  username    String
+  avatar      String
+  attachments String[] @default([])
 }

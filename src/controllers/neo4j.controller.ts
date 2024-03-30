@@ -7,6 +7,7 @@ import {
   IAddViewedProduct,
   IDeleteFromCart,
   IDeleteFromWish,
+  IGetRecommendProductFromUser,
   IGetViewedProduct,
   IUpdateToCart
 } from '@/schema/neo4j.schema'
@@ -301,6 +302,84 @@ export const addViewedProduct = async (req: Request, res: Response, next: NextFu
       )
     }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getRecommendProductFromUser = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const query = req.query as IGetRecommendProductFromUser
+    const page = query.page ? parseInt(query.page) : 1
+    const limit = query.limit ? parseInt(query.limit) : 10
+    const root_category_id = query.root_category_id ? parseInt(query.root_category_id) : undefined
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    const bought_cart_category =
+      await session.run(`MATCH (u:User {id: ${user.id}})-[r]->(v:Variant)<-[:HAS]-(p)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+                                                      ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
+                                                      RETURN c.id, r.created_at
+                                                      ORDER BY r.created_at DESC LIMIT 10`)
+
+    const viewed_wish_category =
+      await session.run(`MATCH (u:User {id: ${user.id}}) -[r]-> (p:Product)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+                        ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
+                        RETURN c.id, r.created_at
+                        ORDER BY r.created_at DESC LIMIT 10`)
+    const viewed_wish_categories_id: { id: number; created_at: number }[] = bought_cart_category.records.map(
+      (record) => ({
+        id: record.get('c.id'),
+        created_at: record.get('r.created_at')
+      })
+    )
+    const bought_cart_categories_id: { id: number; created_at: number }[] = viewed_wish_category.records.map(
+      (record) => ({
+        id: record.get('c.id'),
+        created_at: record.get('r.created_at')
+      })
+    )
+
+    // Merge two lists
+    const mergedList = [...viewed_wish_categories_id, ...bought_cart_categories_id]
+
+    // Sort by created_at
+    // mergedList.sort((a, b) => b.created_at - a.created_at)
+
+    const filterList: { id: number; created_at: number }[] = []
+    // Filter distinct items based on id with highest created_at
+    for (let i = 0; i < mergedList.length; i++) {
+      if (!filterList.find((item) => item.id === mergedList[i].id)) {
+        filterList.push(mergedList[i])
+      }
+    }
+    const categories_id = filterList.map((item) => item.id)
+
+    const products = await prisma.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        product_image: {
+          select: {
+            image: true,
+            color_id: true
+          },
+          take: 1
+        },
+        variants: {
+          take: 1
+        }
+      },
+      where: {
+        category_id: {
+          in: categories_id
+        }
+      },
+      skip: (page - 1) * limit,
+      take: limit
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)
   }

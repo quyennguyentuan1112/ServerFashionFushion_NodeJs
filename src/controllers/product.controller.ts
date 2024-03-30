@@ -25,7 +25,6 @@ import {
   searchByImageBase64,
   uploadFilesImageService
 } from '@/services/product.service'
-import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -185,6 +184,10 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
 
     let locations: string[] = []
     let images_id: string[] = []
+    await session.run(
+      'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
+      { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
+    )
     await Promise.all(
       file.map(async (item) => {
         const image = await prisma.product_image.create({
@@ -201,13 +204,11 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
 
     await uploadFilesImageService(images_id, locations)
 
-    await session.run(
-      'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
-      { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
-    )
-
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
+    file.map((item) => {
+      deleteImage(item.location)
+    })
     next(error)
   }
 }
@@ -348,7 +349,7 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
 
     const images_id: string[] = await searchByImageBase64(base64Image)
     console.log('images_id', images_id)
-    const new_images_id = images_id.map(str => parseInt(str))
+    const new_images_id = images_id.map((str) => parseInt(str))
     const variantInfo = await prisma.product_image.findMany({
       where: {
         id: {
@@ -363,30 +364,32 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
       }
     })
 
-    let variant = await Promise.all(variantInfo.map(async (element) => {
-      const result = await prisma.variant.findFirst({
-        where: {
-          product_id: element.product_id,
-          color_id: element.color_id
-        },
-        select: {
-          price_export: true,
-          price_sale: true,
-          id: true,
-          remain_quantity: true,
-          product: {
-            select: {
-              id: true,
-              name: true
+    let variant = await Promise.all(
+      variantInfo.map(async (element) => {
+        const result = await prisma.variant.findFirst({
+          where: {
+            product_id: element.product_id,
+            color_id: element.color_id
+          },
+          select: {
+            price_export: true,
+            price_sale: true,
+            id: true,
+            remain_quantity: true,
+            product: {
+              select: {
+                id: true,
+                name: true
+              }
             }
           }
+        })
+        if (result) {
+          const image = element.image
+          return { ...result, image }
         }
       })
-      if (result) {
-        const image = element.image
-        return {...result, image}
-      }
-    }))
+    )
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
     next(error)
