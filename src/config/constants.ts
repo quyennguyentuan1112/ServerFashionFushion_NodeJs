@@ -80,3 +80,9 @@ export const STAFF_ROLE = ['staff', 'admin']
 export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
 
 export const PRODUCT_MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']
+
+export const DASHBOARD_MODE = {
+  MONTH: 'MONTH',
+  IN_WEEK: 'IN_WEEK',
+  LAST_WEEK: 'LAST_WEEK',
+}

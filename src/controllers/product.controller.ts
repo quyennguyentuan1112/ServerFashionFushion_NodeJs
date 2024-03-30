@@ -26,7 +26,6 @@ import {
   uploadFilesImageService
 } from '@/services/product.service'
 import axios from 'axios'
-import { or } from 'ajv/dist/compile/codegen'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
