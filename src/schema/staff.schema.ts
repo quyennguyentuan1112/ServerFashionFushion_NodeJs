@@ -9,7 +9,7 @@ import {
 } from './common.schema'
 
 export const deleteUserSchema = Type.Object({
-    user_id: numberSchema
+  user_id: numberSchema
 })
 export type IDeleteUser = Static<typeof deleteUserSchema>
 

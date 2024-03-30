@@ -237,26 +237,26 @@ export const getBestSelling = async (req: Request, res: Response, next: NextFunc
       productOrderQuantityMap.set(productId, productOrderQuantityMap.get(productId)! + quantity)
     })
 
-    const productOrderQuantityArray = Array.from(productOrderQuantityMap.entries());
+    const productOrderQuantityArray = Array.from(productOrderQuantityMap.entries())
 
-    productOrderQuantityArray.sort((a, b) => b[1] - a[1]);
-    const topProducts = productOrderQuantityArray.slice(0, 10);
+    productOrderQuantityArray.sort((a, b) => b[1] - a[1])
+    const topProducts = productOrderQuantityArray.slice(0, 10)
 
     const topProductsInfo = await Promise.all(
       topProducts.map(async ([productId, totalQuantity]) => {
-          const productInfo = await prisma.product.findUnique({
-              where: {
-                  id: productId
-              },
-              select: {
-                  id: true,
-                  name: true
-              }
-          });
-          return { ...productInfo, totalQuantity };
+        const productInfo = await prisma.product.findUnique({
+          where: {
+            id: productId
+          },
+          select: {
+            id: true,
+            name: true
+          }
+        })
+        return { ...productInfo, totalQuantity }
       })
-  )
-  return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', topProductsInfo))
+    )
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', topProductsInfo))
   } catch (error: any) {
     next(error)
   }

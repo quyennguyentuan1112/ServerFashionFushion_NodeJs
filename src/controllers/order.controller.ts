@@ -3,7 +3,13 @@ import { AppError } from '@/config/appError'
 import { resultTemplate } from '@/utils/result-template'
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
-import { ICreateOrder, IGetOrderDetail, IGetOrderOfUserFromAdmin, IGetOrderOfUserWithState, IUpdateOrderState } from '@/schema/order.schema'
+import {
+  ICreateOrder,
+  IGetOrderDetail,
+  IGetOrderOfUserFromAdmin,
+  IGetOrderOfUserWithState,
+  IUpdateOrderState
+} from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
 import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
@@ -413,17 +419,17 @@ export const payosTransferHandler = async (req: Request, res: Response, next: Ne
 }
 
 export const getOrderOfUserWithState = async (req: Request, res: Response, next: NextFunction) => {
-  const {state, page, limit} = req.query as IGetOrderOfUserWithState
+  const { state, page, limit } = req.query as IGetOrderOfUserWithState
   const user = req.user
   if (!user) {
-    throw new AppError('BAD_REQUEST','USER_NOT_FOUND')
+    throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
   }
   try {
     const orders = await prisma.order.findMany({
       where: {
         state: state,
         recipient_information: {
-          user_id: user.id,
+          user_id: user.id
         }
       },
       skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
@@ -476,7 +482,7 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
     const orderDetail = await prisma.order_detail.findMany({
       where: {
         order: {
-          recipient_information:{
+          recipient_information: {
             user_id: user.id
           }
         },
@@ -499,24 +505,26 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
                 name: true
               }
             },
-            size: true,
+            size: true
           }
         }
       }
     })
 
-    let result = await Promise.all(orderDetail.map(async (item) => {
-      let image = await prisma.product_image.findFirst({
-        where:{
-          product_id: item.variant.product.id,
-          color_id: item.variant.color.id
-        },
-        select: {
-          image: true
-        }
+    let result = await Promise.all(
+      orderDetail.map(async (item) => {
+        let image = await prisma.product_image.findFirst({
+          where: {
+            product_id: item.variant.product.id,
+            color_id: item.variant.color.id
+          },
+          select: {
+            image: true
+          }
+        })
+        return { ...item, image }
       })
-      return {...item, image}
-    }))
+    )
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)

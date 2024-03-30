@@ -51,7 +51,7 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
       try {
         let is_disable: boolean | string = false
         if (reviewInfo.content) {
-          is_disable = await validateContentReview(reviewInfo.content) 
+          is_disable = await validateContentReview(reviewInfo.content)
         }
         const review = await prisma.review.create({
           data: {
