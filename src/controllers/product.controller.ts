@@ -25,6 +25,7 @@ import {
   searchByImageBase64,
   uploadFilesImageService
 } from '@/services/product.service'
+import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
