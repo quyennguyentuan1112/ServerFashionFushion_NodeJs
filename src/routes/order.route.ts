@@ -37,7 +37,12 @@ const OrderRoute = (app: Express) => {
     validate({ schema: updateOrderStateSchema, part: 'query' }),
     updateOrderStateUser
   )
-  router.get('/user-state', validateUser, validate({schema: getOrderOfUserWithStateSchema, part: 'query' }), getOrderOfUserWithState)
+  router.get(
+    '/user-state',
+    validateUser,
+    validate({ schema: getOrderOfUserWithStateSchema, part: 'query' }),
+    getOrderOfUserWithState
+  )
   router.patch('/state-admin', validate({ schema: updateOrderStateSchema, part: 'query' }), updateOrderStateAdmin)
   router.get('/', getAllOrder)
   router.get('/not-review', validateUser, orderDetailOfUserNotYetReview)

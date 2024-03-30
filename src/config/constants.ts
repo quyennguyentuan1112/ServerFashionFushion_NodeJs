@@ -53,7 +53,7 @@ export const MESSAGE = {
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
   ORDER_ALREADY_PAID: 'Order already paid',
   STAFF_NOT_FOUND: 'Staff not found',
-  REVIEW_NOT_FOUND: 'Review not found',
+  REVIEW_NOT_FOUND: 'Review not found'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
@@ -80,3 +80,9 @@ export const STAFF_ROLE = ['staff', 'admin']
 export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'Sọc', 'Họa tiết khác']
 
 export const PRODUCT_MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']
+
+export const DASHBOARD_MODE = {
+  MONTH: 'MONTH',
+  IN_WEEK: 'IN_WEEK',
+  LAST_WEEK: 'LAST_WEEK'
+}
