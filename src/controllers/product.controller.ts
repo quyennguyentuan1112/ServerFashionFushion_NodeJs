@@ -25,6 +25,7 @@ import {
   searchByImageBase64,
   uploadFilesImageService
 } from '@/services/product.service'
+import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -323,11 +324,26 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     const products = await prisma.product.findMany({
       skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
       take: limit ? parseInt(limit) : 10,
+      select: {
+        id: true,
+        name: true,
+        product_image: {
+          select: {
+            image: true,
+            color_id: true
+          },
+          take: 1
+        },
+        variants: {
+          take: 1,
+          orderBy: [{ price_sale: 'asc' }, { remain_quantity: 'desc' }]
+        }
+      },
       where: {
         category_id: category_id ? parseInt(category_id.toString()) : undefined,
-        name: search ? { contains: search } : undefined
+        name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
       },
-      orderBy: {}
+      orderBy: [{ created_at: 'desc' }]
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))

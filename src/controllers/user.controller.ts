@@ -224,12 +224,10 @@ export const getUserDetail = async (req: Request, res: Response, next: NextFunct
       }
     })
     if (!user) {
-      throw new AppError("BAD_REQUEST", "USER_NOT_FOUND")
+      throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
     }
-    return res.status(200).json(resultTemplate("SUCCESS", "SUCCESS", user))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', user))
   } catch (error: any) {
     next(error)
   }
 }
-
-

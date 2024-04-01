@@ -234,7 +234,7 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
     if (newInfo.min_price_apply <= newInfo.max_price) {
       throw new AppError('BAD_REQUEST', 'ERROR_PRICE')
     }
-    
+
     await prisma.voucher.update({
       where: {
         id: newInfo.voucher_id
@@ -300,7 +300,7 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
       })
     }
 
-    //update type 
+    //update type
     if (voucher.type != newVoucherRange.type) {
       await prisma.voucher.update({
         where: {
@@ -466,7 +466,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
               product: {
                 select: {
                   name: true,
-                  id: true,
+                  id: true
                 }
               }
             }
