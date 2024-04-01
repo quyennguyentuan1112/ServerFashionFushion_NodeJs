@@ -61,6 +61,9 @@ StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
 FakeReviewRoute(app)
+app.get('/health', (req, res) => {
+  return res.json('OK')
+})
 app.get('/deploy', (req, res) => {
   exec(
     'cd ~/fashion-fushion-nodejs && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0',
