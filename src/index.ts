@@ -77,6 +77,7 @@ app.post('/deploy', (req, res, next) => {
     next(error)
   }
 })
+
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
   logger.info('Press CTRL-C to stop\n')
