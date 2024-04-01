@@ -66,7 +66,7 @@ app.get('/health', (req, res) => {
 })
 app.get('/deploy', (req, res) => {
   exec(
-    'cd ~/fashion-fushion-nodejs && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0',
+    'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0',
     (error, stdout, stderr) => {
       if (error) {
         console.error(`Lỗi khi thực hiện lệnh: ${error.message}`)
