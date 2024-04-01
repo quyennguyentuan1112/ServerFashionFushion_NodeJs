@@ -64,11 +64,11 @@ model Product {
   category_id             Int
   avg_rating              Float                     @default(0)
   analyze_product_monthly Analyze_product_monthly[]
+  Fake_review_product     Fake_review_product[]
   category                Category                  @relation(fields: [category_id], references: [id])
   product_apply_voucher   Product_apply_voucher[]
   product_image           Product_image[]
   variants                Variant[]
-  Fake_review_product     Fake_review_product[]
 
   @@index([id, category_id, name, pattern, style, material, manufacturer])
 }
@@ -79,12 +79,12 @@ model Voucher {
   created_at             DateTime                 @default(now())
   started_at             DateTime
   expired_at             DateTime
-  remaining_quantity     Int
-  used_quantity          Int                      @default(0)
   max_price              Int
   min_price_apply        Int
   percent_discount       Int
+  remaining_quantity     Int
   type                   String                   @default("ALL")
+  used_quantity          Int                      @default(0)
   category_apply_voucher Category_apply_voucher[]
   order                  Order[]
   product_apply_voucher  Product_apply_voucher[]
@@ -173,18 +173,18 @@ model Order {
   id                       Int                   @id @default(autoincrement())
   state                    String
   description              String?
-  webhook_data             Json?
   amount                   Float
   created_at               DateTime              @default(now())
-  confirm_at               DateTime?
-  shipp_at                 DateTime?
-  done_at                  DateTime?
-  payment_link             Json?
   transaction_at           DateTime?
   recipient_information_id Int
   shipping_method_id       Int
   payment_method_id        Int
   voucher_id               Int?
+  confirm_at               DateTime?
+  done_at                  DateTime?
+  shipp_at                 DateTime?
+  webhook_data             Json?
+  payment_link             Json?
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
   recipient_information    Recipient_information @relation(fields: [recipient_information_id], references: [id])
   shipping_method          Shipping_method       @relation(fields: [shipping_method_id], references: [id])
@@ -211,9 +211,9 @@ model Review {
   image           String?
   content         String?
   created_at      DateTime     @default(now())
-  is_disable      Boolean      @default(false)
   user_id         Int
   order_detail_id Int
+  is_disable      Boolean      @default(false)
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
 }
@@ -254,10 +254,10 @@ model Analyze_product_monthly {
 model Fake_review_product {
   id          Int      @id @default(autoincrement())
   product_id  Int
-  product     Product  @relation(fields: [product_id], references: [id])
   content     String?
   star        Int      @default(5)
   username    String
   avatar      String
   attachments String[] @default([])
+  product     Product  @relation(fields: [product_id], references: [id])
 }

@@ -15,6 +15,7 @@ import ReviewRoute from '@/routes/review.route'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import FakeReviewRoute from './routes/fake-review.route'
+import { exec } from 'child_process'
 var bodyParser = require('body-parser')
 
 dotenv.config()
@@ -60,7 +61,25 @@ StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
 FakeReviewRoute(app)
-
+app.get('/deploy', (req, res) => {
+  exec(
+    'cd ~/fashion-fushion-nodejs && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0',
+    (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Lỗi khi thực hiện lệnh: ${error.message}`)
+        res.status(500).send(`Lỗi khi thực hiện lệnh: ${error.message}`)
+        return
+      }
+      if (stderr) {
+        console.error(`Lỗi khi thực hiện lệnh: ${stderr}`)
+        res.status(500).send(`Lỗi khi thực hiện lệnh: ${stderr}`)
+        return
+      }
+      console.log(`Kết quả: ${stdout}`)
+      res.send(stdout)
+    }
+  )
+})
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
   logger.info('Press CTRL-C to stop\n')
