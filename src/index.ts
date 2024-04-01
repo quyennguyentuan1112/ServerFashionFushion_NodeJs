@@ -66,22 +66,9 @@ app.get('/health', (req, res) => {
 })
 app.get('/deploy', (req, res) => {
   exec(
-    'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0',
-    (error, stdout, stderr) => {
-      if (error) {
-        console.error(`Lỗi khi thực hiện lệnh: ${error.message}`)
-        res.status(500).send(`Lỗi khi thực hiện lệnh: ${error.message}`)
-        return
-      }
-      if (stderr) {
-        console.error(`Lỗi khi thực hiện lệnh: ${stderr}`)
-        res.status(500).send(`Lỗi khi thực hiện lệnh: ${stderr}`)
-        return
-      }
-      console.log(`Kết quả: ${stdout}`)
-      res.send(stdout)
-    }
+    'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0'
   )
+  return res.json('OK')
 })
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
