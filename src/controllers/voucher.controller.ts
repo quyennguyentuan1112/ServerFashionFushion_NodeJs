@@ -132,15 +132,7 @@ export const userGetAllVoucher = async (req: Request, res: Response, next: NextF
       include: {
         category_apply_voucher: true,
         product_apply_voucher: true,
-        variant_apply_voucher: true,
-        user_own_voucher: {
-          select: {
-            status: true
-          },
-          where: {
-            user_id: user?.id
-          }
-        }
+        variant_apply_voucher: true
       }
     })
     const result = voucher.map((voucher) => {
@@ -151,7 +143,7 @@ export const userGetAllVoucher = async (req: Request, res: Response, next: NextF
         min_price_apply: voucher.min_price_apply,
         name: voucher.name,
         remaining_quantity: voucher.remaining_quantity,
-        status: voucher.user_own_voucher[0].status,
+        used_quantity: voucher.used_quantity,
         percent_discount: voucher.percent_discount,
         type: voucher.type,
         categories_id: voucher.category_apply_voucher.map((voucher) => voucher.category_id),
