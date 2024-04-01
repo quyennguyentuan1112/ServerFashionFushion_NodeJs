@@ -1,3 +1,4 @@
+import { AppError } from '@/config/appError'
 import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
@@ -61,14 +62,20 @@ StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
 FakeReviewRoute(app)
-app.get('/health', (req, res) => {
-  return res.json('OK')
-})
-app.get('/deploy', (req, res) => {
-  exec(
-    'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0'
-  )
-  return res.json('OK')
+
+app.post('/deploy', (req, res, next) => {
+  try {
+    const body = req.body
+    if (body.project.name !== 'fashion-fushion-nodejs') {
+      throw new AppError('BAD_REQUEST', 'FAILED')
+    }
+    exec(
+      'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0'
+    )
+    return res.json('OK')
+  } catch (error) {
+    next(error)
+  }
 })
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
