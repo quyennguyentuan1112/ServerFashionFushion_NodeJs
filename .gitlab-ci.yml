@@ -1,0 +1,9 @@
+stages:
+  - deploy
+
+deploy_production:
+  stage: deploy
+  script:
+    - ssh root@167.71.216.22 'cd fashion-fushion-nodejs && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0'
+  only:
+    - main

@@ -1,3 +1,4 @@
+import { AppError } from '@/config/appError'
 import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
@@ -15,6 +16,7 @@ import ReviewRoute from '@/routes/review.route'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import FakeReviewRoute from './routes/fake-review.route'
+import { exec } from 'child_process'
 var bodyParser = require('body-parser')
 
 dotenv.config()
@@ -60,6 +62,21 @@ StaffRoute(app)
 OrderRoute(app)
 ReviewRoute(app)
 FakeReviewRoute(app)
+
+app.post('/deploy', (req, res, next) => {
+  try {
+    const body = req.body
+    if (body.project.name !== 'fashion-fushion-nodejs') {
+      throw new AppError('BAD_REQUEST', 'FAILED')
+    }
+    exec(
+      'cd ~/fashion-fushion-nodejs && git stash && git pull && npm install && npm run prisma:migrate && npm run build && pm2 restart 0'
+    )
+    return res.json('OK')
+  } catch (error) {
+    next(error)
+  }
+})
 
 httpServer.listen(port, () => {
   logger.info(`🚀 Server ready at http://localhost:${port}`)
