@@ -26,6 +26,17 @@ export default class FakeReviewService {
   static getAllProducts = async () => {
     return await prisma.product.findMany({})
   }
+  static getProductById = async (productId: number) => {
+    return await prisma.product.findFirst({
+      where: {
+        id: productId
+      },
+      include: {
+        Fake_review_product: true
+      }
+    })
+  }
+
   static getReviewsByProductId = async (productId: number) => {
     return await prisma.fake_review_product.findMany({
       where: {
