@@ -36,11 +36,15 @@ export const getStaffDetailSchema = Type.Object({
 export type IGetStaffDetail = Static<typeof getStaffDetailSchema>
 
 export const getRevenueSchema = Type.Object({
-  mode: nameSchema
+  mode: nameSchema,
+  startDateInput: Type.Optional(Type.String()),
+  endDateInput: Type.Optional(Type.String()),
 })
 export type IGetRevenue = Static<typeof getRevenueSchema>
 
 export const getBestSellingSchema = Type.Object({
-  mode: nameSchema
+  mode: nameSchema,
+  startDateInput: Type.Optional(Type.String()),
+  endDateInput: Type.Optional(Type.String()),
 })
 export type IGetBestSelling = Static<typeof getBestSellingSchema>

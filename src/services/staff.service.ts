@@ -1,62 +1,56 @@
 import { ORDER_STATE } from '@/config/constants'
 import prisma from '@/libs/prisma'
 
-export const countOrder = async () => {
+export const countOrderOveview = async () => {
   try {
-    const orderCount = await prisma.order.count({
-      where: {
-        state: ORDER_STATE.DONE
+    const order = await prisma.order.findMany({
+      select: {
+        state: true
       }
     })
-    return orderCount
+    const countResultMap = new Map<string, number>()
+    order.forEach((order) => {
+      if (!countResultMap.has(order.state)) {
+        countResultMap.set(order.state, 0)
+      }
+      countResultMap.set(order.state, countResultMap.get(order.state)! + 1)
+    })
+    const countResult: { state: string; count: number }[] = []
+
+    countResultMap.forEach((count, state) => {
+      countResult.push({ state, count })
+    })
+    return countResult
   } catch (error: any) {
     throw new Error(error)
   }
 }
 
-export const revenueSum = async () => {
+export const ValueOrderOveview = async () => {
   try {
-    return await prisma.order_detail.aggregate({
-      where: {
+    const order_detail = await prisma.order_detail.findMany({
+      select: {
+        price: true,
         order: {
-          state: ORDER_STATE.DONE
-        }
-      },
-      _sum: {
-        price: true
-      }
-    })
-  } catch (error: any) {
-    throw new Error(error)
-  }
-}
-
-export const processingSum = async () => {
-  try {
-    return await prisma.order_detail.aggregate({
-      where: {
-        order: {
-          state: {
-            in: [ORDER_STATE.WAITING, ORDER_STATE.SHIPPING, ORDER_STATE.CONFIRM]
+          select: {
+            state: true
           }
         }
-      },
-      _sum: {
-        price: true
       }
     })
-  } catch (error: any) {
-    throw new Error(error)
-  }
-}
+    const valueResultMap = new Map<string, number>()
+    order_detail.forEach((item) => {
+      if (!valueResultMap.has(item.order.state)) {
+        valueResultMap.set(item.order.state, 0)
+      }
+      valueResultMap.set(item.order.state, valueResultMap.get(item.order.state)! + item.price)
+    })
+    const valueResult: { state: string; value: number }[] = []
 
-export const cancelCount = async () => {
-  try {
-    return await prisma.order.count({
-      where: {
-        state: ORDER_STATE.CANCEL
-      }
+    valueResultMap.forEach((value, state) => {
+      valueResult.push({ state, value })
     })
+    return valueResult
   } catch (error: any) {
     throw new Error(error)
   }
