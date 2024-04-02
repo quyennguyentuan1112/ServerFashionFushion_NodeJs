@@ -82,7 +82,9 @@ export const PRODUCT_PATTERN = ['Họa tiết', 'Kẻ', 'Caro', 'Chấm bi', 'S�
 export const PRODUCT_MATERIAL = ['Len', 'Thun', 'Vải', 'Da', 'Vải khác']
 
 export const DASHBOARD_MODE = {
-  MONTH: 'MONTH',
-  IN_WEEK: 'IN_WEEK',
-  LAST_WEEK: 'LAST_WEEK'
+  THIS_MONTH: 'THIS_MONTH',
+  THIS_WEEK: 'THIS_WEEK',
+  LAST_WEEK: 'LAST_WEEK',
+  LAST_MONTH: 'LAST_MONTH',
+  ADVANCED: 'ADVANCED',
 }
