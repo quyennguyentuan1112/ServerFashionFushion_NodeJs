@@ -24,7 +24,12 @@ export default class FakeReviewService {
   }
 
   static getAllProducts = async () => {
-    return await prisma.product.findMany({})
+    return await prisma.product.findMany({
+      include: {
+        variants: true,
+        product_image: true
+      }
+    })
   }
   static getProductById = async (productId: number) => {
     return await prisma.product.findFirst({
@@ -32,6 +37,8 @@ export default class FakeReviewService {
         id: productId
       },
       include: {
+        variants: true,
+        product_image: true,
         Fake_review_product: true
       }
     })
