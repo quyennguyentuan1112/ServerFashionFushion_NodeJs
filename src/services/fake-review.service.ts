@@ -1,5 +1,4 @@
 import prisma from '@/libs/prisma'
-import axios from 'axios'
 
 export default class FakeReviewService {
   static importReviews = async (

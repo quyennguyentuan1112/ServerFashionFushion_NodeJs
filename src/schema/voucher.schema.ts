@@ -83,7 +83,7 @@ export const updateVoucherInfoSchema = Type.Object({
   remaining_quantity: Type.Number({ minimum: 1 }),
   max_price: Type.Number({ minimum: 0 }),
   min_price_apply: Type.Number({ minimum: 0 }),
-  percent_discount: Type.Number({ minimum: 0, maximum: 100 }),
+  percent_discount: Type.Number({ minimum: 0, maximum: 100 })
 })
 export type IUpdateVoucherInfo = Static<typeof updateVoucherInfoSchema>
 

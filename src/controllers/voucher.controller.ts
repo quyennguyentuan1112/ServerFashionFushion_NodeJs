@@ -142,7 +142,8 @@ export const userGetAllVoucher = async (req: Request, res: Response, next: NextF
         max_price: voucher.max_price,
         min_price_apply: voucher.min_price_apply,
         name: voucher.name,
-        quantity: voucher.remaining_quantity,
+        remaining_quantity: voucher.remaining_quantity,
+        used_quantity: voucher.used_quantity,
         percent_discount: voucher.percent_discount,
         type: voucher.type,
         categories_id: voucher.category_apply_voucher.map((voucher) => voucher.category_id),
@@ -234,7 +235,7 @@ export const updateVoucherInfo = async (req: Request, res: Response, next: NextF
     if (newInfo.min_price_apply <= newInfo.max_price) {
       throw new AppError('BAD_REQUEST', 'ERROR_PRICE')
     }
-    
+
     await prisma.voucher.update({
       where: {
         id: newInfo.voucher_id
@@ -300,7 +301,7 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
       })
     }
 
-    //update type 
+    //update type
     if (voucher.type != newVoucherRange.type) {
       await prisma.voucher.update({
         where: {
@@ -466,7 +467,7 @@ export const getVoucherDetail = async (req: Request, res: Response, next: NextFu
               product: {
                 select: {
                   name: true,
-                  id: true,
+                  id: true
                 }
               }
             }

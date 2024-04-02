@@ -9,7 +9,7 @@ import {
 } from './common.schema'
 
 export const deleteUserSchema = Type.Object({
-    user_id: numberSchema
+  user_id: numberSchema
 })
 export type IDeleteUser = Static<typeof deleteUserSchema>
 
@@ -34,3 +34,17 @@ export const getStaffDetailSchema = Type.Object({
   staff_id: numberSchema
 })
 export type IGetStaffDetail = Static<typeof getStaffDetailSchema>
+
+export const getRevenueSchema = Type.Object({
+  mode: nameSchema,
+  startDateInput: Type.Optional(Type.String()),
+  endDateInput: Type.Optional(Type.String()),
+})
+export type IGetRevenue = Static<typeof getRevenueSchema>
+
+export const getBestSellingSchema = Type.Object({
+  mode: nameSchema,
+  startDateInput: Type.Optional(Type.String()),
+  endDateInput: Type.Optional(Type.String()),
+})
+export type IGetBestSelling = Static<typeof getBestSellingSchema>
