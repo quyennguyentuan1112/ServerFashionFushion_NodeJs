@@ -424,6 +424,7 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
           }
         }
       },
+      distinct: ['color_id', 'product_id'],
       include: {
         color: true,
         product: {
@@ -479,6 +480,7 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
           in: list_color_id || undefined
         }
       },
+      distinct: ['product_id', 'color_id'],
       include: {
         color: true,
         product: {
