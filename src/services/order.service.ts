@@ -133,13 +133,3 @@ export const getAllOrderService = async (state: string) => {
     throw new Error('Error occurred while query order')
   }
 }
-
-export const generateOrderCode = () => {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let orderCode = '';
-    for (let i = 0; i < 10; i++) {
-        const randomIndex = Math.floor(Math.random() * characters.length);
-        orderCode += characters.charAt(randomIndex);
-    }
-    return orderCode;
-}

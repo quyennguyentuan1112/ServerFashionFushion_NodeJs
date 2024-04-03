@@ -171,7 +171,6 @@ model Payment_method {
 
 model Order {
   id                       Int                   @id @default(autoincrement())
-  order_code               String?               @unique
   state                    String
   description              String?
   amount                   Float
