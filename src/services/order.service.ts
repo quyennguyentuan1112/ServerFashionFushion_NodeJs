@@ -134,21 +134,12 @@ export const getAllOrderService = async (state: string) => {
   }
 }
 
-// interface ToxicResult {
-//   label: string,
-
-// }
-
-// function hasMatchedLabel(arr : object[]) {
-//   for (let i = 0; i < arr.length; i++) {
-//     const results = arr[i].results
-
-//     for (let j = 0; j < results.length; j++) {
-//       if (results[j].match === true) {
-//         return true
-//       }
-//     }
-//   }
-
-//   return false
-// }
+export const generateOrderCode = () => {
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let orderCode = '';
+    for (let i = 0; i < 10; i++) {
+        const randomIndex = Math.floor(Math.random() * characters.length);
+        orderCode += characters.charAt(randomIndex);
+    }
+    return orderCode;
+}
