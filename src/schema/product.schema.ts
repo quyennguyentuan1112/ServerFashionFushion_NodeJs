@@ -132,6 +132,7 @@ export const getAllProductSchema = Type.Object({
 export type IGetAllProduct = Static<typeof getAllProductSchema>
 
 export const getNewProductSchema = Type.Object({
+  page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema),
   root_category_id: Type.Optional(numberSchema)
 })
