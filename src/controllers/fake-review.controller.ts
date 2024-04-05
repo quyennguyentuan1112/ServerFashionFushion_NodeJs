@@ -17,4 +17,7 @@ export default class FakeReviewController {
   static getAllProducts = async (req: Request, res: Response) => {
     return res.status(200).json(await FakeReviewService.getAllProducts())
   }
+  static getReviewsByProductId = async (req: Request, res: Response) => {
+    return res.status(200).json(await FakeReviewService.getProductById(Number(req.params?.id)))
+  }
 }

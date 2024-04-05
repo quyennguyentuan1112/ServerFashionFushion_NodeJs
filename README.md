@@ -62,3 +62,10 @@ và
 ```bash
 npm run prettier:fix
 ```
+
+### Lỗi khi deploy mà bị 502 bad gateway
+
+Là do chưa set request entity large trong ubuntu
+dùng nginx:
+sudo nano /etc/nginx/nginx.conf
+Add: client_max_body_size 10M;

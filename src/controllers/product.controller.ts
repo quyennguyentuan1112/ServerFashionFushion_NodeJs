@@ -424,6 +424,7 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
           }
         }
       },
+      distinct: ['color_id', 'product_id'],
       include: {
         color: true,
         product: {
@@ -479,6 +480,7 @@ export const filterProduct = async (req: Request, res: Response, next: NextFunct
           in: list_color_id || undefined
         }
       },
+      distinct: ['product_id', 'color_id'],
       include: {
         color: true,
         product: {
@@ -584,11 +586,12 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
 }
 
 export const getNewProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit, root_category_id } = req.query as IGetProductNew
+  const { limit, root_category_id, page } = req.query as IGetProductNew
   try {
     const products = await getNewProductService(
-      limit ? parseInt(limit) : undefined,
-      root_category_id ? parseInt(root_category_id) : undefined
+      limit ? parseInt(limit) : 5,
+      root_category_id ? parseInt(root_category_id) : undefined,
+      page ? parseInt(page) : 1
     )
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
