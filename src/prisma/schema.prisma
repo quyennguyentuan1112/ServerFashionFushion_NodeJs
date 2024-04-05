@@ -254,10 +254,11 @@ model Analyze_product_monthly {
 model Fake_review_product {
   id          Int      @id @default(autoincrement())
   product_id  Int
+  created_at  DateTime @default(now())
+  product     Product  @relation(fields: [product_id], references: [id])
   content     String?
   star        Int      @default(5)
   username    String
   avatar      String
   attachments String[] @default([])
-  product     Product  @relation(fields: [product_id], references: [id])
 }

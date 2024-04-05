@@ -8,7 +8,7 @@ import { resultTemplate } from '@/utils/result-template'
 import { where } from '@tensorflow/tfjs'
 import { compare, hash } from 'bcryptjs'
 import { NextFunction, Request, Response } from 'express'
-import { cancelCount, countOrder, processingSum, revenueSum } from '../services/staff.service'
+import { ValueOrderOveview, countOrderOveview } from '../services/staff.service'
 import dayjs from 'dayjs'
 
 export const staffLogin = async (req: Request, res: Response, next: NextFunction) => {
@@ -122,18 +122,11 @@ export const getStaffDetail = async (req: Request, res: Response, next: NextFunc
 
 export const getOverView = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const [count_order, revenue, processing, cancel] = await Promise.all([
-      countOrder(),
-      revenueSum(),
-      processingSum(),
-      cancelCount()
-    ])
+    const [count, value] = await Promise.all([countOrderOveview(), ValueOrderOveview()])
     return res.status(200).json(
       resultTemplate('SUCCESS', 'SUCCESS', {
-        count_order,
-        revenue: revenue._sum,
-        processing: processing._sum,
-        cancel: cancel
+        count,
+        value
       })
     )
   } catch (error: any) {
@@ -142,35 +135,53 @@ export const getOverView = async (req: Request, res: Response, next: NextFunctio
 }
 
 export const getRevenue = async (req: Request, res: Response, next: NextFunction) => {
-  const { mode } = req.query as IGetRevenue
+  const { mode, startDateInput, endDateInput } = req.query as IGetRevenue
   try {
     let startDate
     let endDate
 
-    if (mode === 'MONTH') {
+    if (mode === 'THIS_MONTH') {
       startDate = dayjs().startOf('month').toDate()
       endDate = dayjs().endOf('month').toDate()
-    } else if (mode === 'IN_WEEK') {
+    } else if (mode === 'THIS_WEEK') {
       startDate = dayjs().startOf('week').toDate()
       endDate = dayjs().endOf('week').toDate()
     } else if (mode === 'LAST_WEEK') {
       startDate = dayjs().subtract(1, 'week').startOf('week').toDate()
       endDate = dayjs().subtract(1, 'week').endOf('week').toDate()
+    } else if (mode == 'LAST_MONTH') {
+      startDate = dayjs().subtract(1, 'month').startOf('month').toDate()
+      endDate = dayjs().subtract(1, 'month').endOf('month').toDate()
+    } else if (mode == 'ADVANCED' && startDateInput && endDateInput) {
+      startDate = dayjs.unix(parseInt(startDateInput)).toDate()
+      endDate = dayjs.unix(parseInt(endDateInput)).toDate()
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
-    const orders = await prisma.order.findMany({
-      where: { created_at: { gte: startDate, lte: endDate } }
+    const orders_detail = await prisma.order_detail.findMany({
+      where: {
+        order: {
+          created_at: { gte: startDate, lte: endDate }
+        }
+      },
+      select: {
+        price: true,
+        order: {
+          select: {
+            created_at: true
+          }
+        }
+      }
     })
 
     const totalAmountsMap = new Map<string, number>()
 
-    orders.forEach((order) => {
-      const date = dayjs(order.created_at).format('YYYY-MM-DD')
+    orders_detail.forEach((item) => {
+      const date = dayjs(item.order.created_at).format('YYYY-MM-DD')
       if (!totalAmountsMap.has(date)) {
         totalAmountsMap.set(date, 0)
       }
-      totalAmountsMap.set(date, totalAmountsMap.get(date)! + order.amount)
+      totalAmountsMap.set(date, totalAmountsMap.get(date)! + item.price)
     })
 
     const totalAmounts: { date: string; totalAmount: number }[] = []
@@ -185,20 +196,26 @@ export const getRevenue = async (req: Request, res: Response, next: NextFunction
 }
 
 export const getBestSelling = async (req: Request, res: Response, next: NextFunction) => {
-  const { mode } = req.query as IGetBestSelling
+  const { mode, startDateInput, endDateInput } = req.query as IGetBestSelling
   try {
     let startDate
     let endDate
 
-    if (mode === 'MONTH') {
+    if (mode === 'THIS_MONTH') {
       startDate = dayjs().startOf('month').toDate()
       endDate = dayjs().endOf('month').toDate()
-    } else if (mode === 'IN_WEEK') {
+    } else if (mode === 'THIS_WEEK') {
       startDate = dayjs().startOf('week').toDate()
       endDate = dayjs().endOf('week').toDate()
     } else if (mode === 'LAST_WEEK') {
       startDate = dayjs().subtract(1, 'week').startOf('week').toDate()
       endDate = dayjs().subtract(1, 'week').endOf('week').toDate()
+    } else if (mode == 'LAST_MONTH') {
+      startDate = dayjs().subtract(1, 'month').startOf('month').toDate()
+      endDate = dayjs().subtract(1, 'month').endOf('month').toDate()
+    } else if (mode == 'ADVANCED' && startDateInput && endDateInput) {
+      startDate = dayjs.unix(parseInt(startDateInput)).toDate()
+      endDate = dayjs.unix(parseInt(endDateInput)).toDate()
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
