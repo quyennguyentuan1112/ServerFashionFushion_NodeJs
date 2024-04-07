@@ -8,6 +8,7 @@ import {
   getUserDetailSchema,
   removeRecipientInformationSchema,
   updateRecipientInformationSchema,
+  updateUserInformationSchema,
   userLoginSchema
 } from '@/schema/user.schema'
 import {
@@ -16,8 +17,11 @@ import {
   getAllUser,
   getRecipientOfUser,
   getUserDetail,
+  getUserInformation,
   removeRecipientInformation,
   updateRecipientInformation,
+  updateUserImage,
+  updateUserInformation,
   userLogin
 } from '@/controllers/user.controller'
 import {
@@ -52,6 +56,9 @@ const UserRoute = (app: Express) => {
   router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
 
   router.use(validateUser)
+  router.get('/infor', getUserInformation)
+  router.patch('/infor', validate({schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
+  router.patch('/image', uploadImage('user', 1).array('image'), updateUserImage)
   router.get('/recipient', getRecipientOfUser)
   router.post(
     '/recipient',

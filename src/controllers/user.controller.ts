@@ -8,7 +8,8 @@ import {
   IUserLogin,
   ICreateRecipientInformation,
   IUpdateRecipientInformation,
-  IRemoveRecipientInformation
+  IRemoveRecipientInformation,
+  IUpdateUserInformation
 } from '@/schema/user.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
@@ -16,6 +17,7 @@ import { createJSONToken } from '@/utils/jwt'
 import { session } from '@/neo4j/configDbNeo4j'
 import dayjs from 'dayjs'
 import { IGetUserDetail } from '@/schema/user.schema'
+import { deleteImage } from '@/services/s3.service'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -227,6 +229,85 @@ export const getUserDetail = async (req: Request, res: Response, next: NextFunct
       throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
     }
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', user))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getUserInformation = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user
+  try {
+    if (!user) {
+      throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
+    }
+    const userInfo = await prisma.user.findFirst({
+      where: {
+        id: user.id
+      }
+    })
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', userInfo || undefined))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const updateUserInformation = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user
+  const newInfor = req.body as IUpdateUserInformation
+  try {
+    if (!user) {
+      throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
+    }
+    const checkPhoneNumber = await prisma.user.findFirst({
+      where: {
+        phone_number: newInfor.phone_number
+      }
+    })
+
+    if (checkPhoneNumber && checkPhoneNumber.id != user.id) {
+      throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
+    }
+    const result = await prisma.user.update({
+      where: {
+        id: user.id
+      },
+      data: {
+        name: newInfor.name,
+        phone_number: newInfor.phone_number
+      }
+    })
+
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const updateUserImage = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user
+  const file = req.files as Express.MulterS3.File[]
+  try {
+    if (!user) {
+      throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
+    }
+    const checkImage = await prisma.user.findFirst({
+      where: {
+        id: user.id
+      }
+    })
+    if (checkImage && checkImage.image !== null) {
+      deleteImage(checkImage.image)
+    }
+    const result = await prisma.user.update({
+      where: {
+        id: user.id
+      },
+      data: {
+        image: file[0].location
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
   }
