@@ -32,6 +32,8 @@ model User {
   password_change_at DateTime                @default(now())
   last_login_at      DateTime?
   registry_at        DateTime                @default(now())
+  otp_code           String?
+  otp_expired_at     DateTime?
   recipients         Recipient_information[]
   review             Review[]
   user_own_voucher   User_own_voucher[]
