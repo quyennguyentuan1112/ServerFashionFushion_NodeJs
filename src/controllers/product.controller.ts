@@ -13,6 +13,7 @@ import {
   IUpdateVariant,
   ICreateVariantImage
 } from '@/schema/product.schema'
+
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
@@ -22,10 +23,10 @@ import { deleteImage } from '@/services/s3.service'
 import {
   deleteFilesImageService,
   getNewProductService,
+  getProductService,
   searchByImageBase64,
   uploadFilesImageService
 } from '@/services/product.service'
-import axios from 'axios'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -147,23 +148,31 @@ export const getVariant = async (req: Request, res: Response, next: NextFunction
 }
 
 export const createVariant = async (req: Request, res: Response, next: NextFunction) => {
-  const { color_id, product_id, price_export, price_import, price_sale, remain_quantity, size }: ICreateVariant =
-    req.body
+  const body: ICreateVariant = req.body
+  const { size } = body
+  const color_id = parseInt(body.color_id)
+  const product_id = parseInt(body.product_id)
+  const price_export = body.price_export ? parseInt(body.price_export) : null
+  const price_import = body.price_import ? parseInt(body.price_import) : null
+  const price_sale = body.price_sale ? parseInt(body.price_sale) : null
+  const remain_quantity = body.remain_quantity ? parseInt(body.remain_quantity) : null
   const file = req.files as Express.MulterS3.File[]
   try {
     if (size && VARIANT_SIZE.includes(size) === false) {
       throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_SIZE')
     }
-
-    const existedProduct = await prisma.product.findFirst({ where: { id: parseInt(product_id) } })
+    if (price_export && price_sale && price_export < price_sale) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PRICE')
+    }
+    const existedProduct = await prisma.product.findFirst({ where: { id: product_id } })
     if (!existedProduct) {
       throw new AppError('BAD_REQUEST', 'PRODUCT_NOT_EXISTED')
     }
 
     const exitstedVariant = await prisma.variant.findFirst({
       where: {
-        color_id: parseInt(color_id),
-        product_id: parseInt(product_id),
+        color_id: color_id,
+        product_id: product_id,
         size: size
       }
     })
@@ -171,15 +180,20 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
     if (exitstedVariant) {
       throw new AppError('BAD_REQUEST', 'VARIANT_EXISTED')
     }
+    const percent = price_export && price_sale ? ((price_export - price_sale) / price_export) * 100 : 0
+    const roundedPercent = parseFloat(percent.toFixed(2))
+
     const variant = await prisma.variant.create({
       data: {
-        price_export: price_export ? parseInt(price_export) : null,
-        price_import: price_import ? parseInt(price_import) : null,
-        price_sale: price_sale ? parseInt(price_sale) : null,
-        remain_quantity: remain_quantity ? parseInt(remain_quantity) : null,
+        price_export: price_export,
+        price_import: price_import,
+        price_sale: price_sale,
+        percent_sale: roundedPercent,
+        remain_quantity: remain_quantity,
         size: size,
-        color_id: parseInt(color_id),
-        product_id: parseInt(product_id)
+        updated_at: new Date(),
+        color_id: color_id,
+        product_id: product_id
       }
     })
 
@@ -216,11 +230,15 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
 
 export const updateVariant = async (req: Request, res: Response, next: NextFunction) => {
   const data: IUpdateVariant = req.body
+  const { price_export, price_sale } = data
+
   try {
     if (data.size && VARIANT_SIZE.includes(data.size) === false) {
       throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_SIZE')
     }
-
+    if (price_export && price_sale && price_export < price_sale) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PRICE')
+    }
     const existedVariant = await prisma.variant.findFirst({
       where: { id: data.id }
     })
@@ -228,12 +246,18 @@ export const updateVariant = async (req: Request, res: Response, next: NextFunct
     if (!existedVariant) {
       throw new AppError('BAD_REQUEST', 'VARIANT_NOT_EXISTED')
     }
+    const percent = price_export && price_sale ? ((price_export - price_sale) / price_export) * 100 : 0
+    const roundedPercent = parseFloat(percent.toFixed(2))
 
     const variant = await prisma.variant.update({
       where: {
         id: data.id
       },
-      data
+      data: {
+        ...data,
+        percent_sale: roundedPercent,
+        updated_at: new Date()
+      }
     })
 
     await session.run(
@@ -319,31 +343,15 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
 }
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
-  const { page, limit, search, category_id } = req.query as IGetProduct
+  const { page, limit, search, category_id, rating, sort_by } = req.query as IGetProduct
   try {
-    const products = await prisma.product.findMany({
-      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
-      take: limit ? parseInt(limit) : 10,
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            image: true,
-            color_id: true
-          },
-          take: 1
-        },
-        variants: {
-          take: 1,
-          orderBy: [{ price_sale: 'asc' }, { remain_quantity: 'desc' }]
-        }
-      },
-      where: {
-        category_id: category_id ? parseInt(category_id.toString()) : undefined,
-        name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
-      },
-      orderBy: [{ created_at: 'desc' }]
+    const products = await getProductService({
+      category_id: category_id ? parseInt(category_id) : undefined,
+      limit: limit ? parseInt(limit) : 10,
+      page: page ? parseInt(page) : 1,
+      rating: rating ? parseInt(rating) : undefined,
+      search: search,
+      sort_by: sort_by
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
