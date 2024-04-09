@@ -1,6 +1,7 @@
 import { AppError } from '@/config/appError'
 import { SORT } from '@/config/constants'
 import prisma from '@/libs/prisma'
+import { Product } from '@prisma/client'
 import axios, { AxiosError } from 'axios'
 
 export const uploadFilesImageService = async (imagesId: string[], locations: string[]) => {
@@ -195,12 +196,38 @@ export const getProductService = async ({
     // TODO: Cần thực hiện việc lấy dữ liệu product từ Analyze_Product_monthly lấy ra sum 3 tháng gần nhất tính sum của 3 tháng đó và sort theo sum
     // return { rating: 'desc' }
     case SORT[5]:
-      const product_id = await prisma.variant.findMany({
-        select: { product_id: true, percent_sale: true },
-        orderBy: [{ percent_sale: 'desc' }]
+      const products_id = await prisma.variant.findMany({
+        select: { product_id: true },
+        orderBy: [{ percent_sale: 'desc' }, { remain_quantity: 'desc' }],
+        distinct: ['product_id']
       })
-      console.log(product_id)
-      return { rating: 'desc' }
+      const res: any[] = []
+
+      for (const { product_id } of products_id) {
+        const product = await prisma.product.findFirst({
+          select: {
+            id: true,
+            name: true,
+            product_image: {
+              select: {
+                image: true,
+                color_id: true
+              },
+              take: 1
+            },
+            variants: {
+              take: 1,
+              orderBy: [{ percent_sale: 'desc' }]
+            }
+          },
+          where: {
+            id: product_id
+          }
+        })
+        res.push(product)
+      }
+
+      return res
     default:
       return await prisma.product.findMany({
         ...query
