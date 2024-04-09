@@ -1,4 +1,5 @@
 import { AppError } from '@/config/appError'
+import { SORT } from '@/config/constants'
 import prisma from '@/libs/prisma'
 import axios, { AxiosError } from 'axios'
 
@@ -104,4 +105,108 @@ export const getNewProductService = async (limit: number, root_category_id: numb
     product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0]?.color_id)
   })
   return products
+}
+
+const getSortProduct = (sort_by: string) => {
+  switch (sort_by) {
+    case SORT[0]:
+      return { avg_rating: 'desc' }
+    case SORT[1]:
+      return { price_sale: 'asc' }
+    case SORT[2]:
+      return { price_sale: 'desc' }
+    case SORT[3]:
+      return { created_at: 'desc' }
+    case SORT[4]:
+      return { rating: 'desc' }
+    case SORT[5]:
+      return { rating: 'desc' }
+    default:
+      return { created_at: 'desc' }
+  }
+}
+
+interface IGetProductService {
+  product_id?: number
+  category_id?: number
+  search?: string
+  rating?: number
+  page?: number
+  limit?: number
+  sort_by?: string
+}
+
+export const getProductService = async ({
+  category_id,
+  limit,
+  page,
+  product_id,
+  rating,
+  sort_by,
+  search
+}: IGetProductService) => {
+  const query: any = {
+    skip: page ? page * (limit ? limit : 10) : undefined,
+    take: limit ? limit : 10,
+    select: {
+      id: true,
+      name: true,
+      product_image: {
+        select: {
+          image: true,
+          color_id: true
+        },
+        take: 1
+      },
+      variants: {
+        take: 1,
+        orderBy: [{ price_sale: 'asc' }, { remain_quantity: 'desc' }]
+      }
+    },
+    where: {
+      category_id: category_id,
+      id: product_id,
+      avg_rating: rating ? { gte: rating } : undefined,
+      name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
+    }
+  }
+  switch (sort_by) {
+    case SORT[0]:
+      return await prisma.product.findMany({
+        ...query,
+        orderBy: [{ avg_rating: 'desc' }]
+      })
+    case SORT[1]:
+      return await prisma.product.findMany({
+        ...query,
+        orderBy: [{ price_sale: 'asc' }]
+      })
+    case SORT[2]:
+      return await prisma.product.findMany({
+        ...query,
+        orderBy: [{ price_sale: 'desc' }]
+      })
+    case SORT[3]:
+      return await prisma.product.findMany({
+        ...query,
+        orderBy: [{ created_at: 'desc' }]
+      })
+    case SORT[4]:
+    // TODO: Cần thực hiện việc lấy dữ liệu product từ Analyze_Product_monthly lấy ra sum 3 tháng gần nhất tính sum của 3 tháng đó và sort theo sum
+    // return { rating: 'desc' }
+    case SORT[5]:
+      //   const records = await prisma.$queryRaw`
+      //   SELECT ( price_export - price_sale) as sale_percent, product_id FROM "public"."Variant" ORDER BY sale_percent DESC
+      // `
+      const product_id = await prisma.variant.findMany({
+        select: { product_id: true, sale_percent: true }
+        // orderBy: [{ sale_percent: 'desc' }]
+      })
+      console.log(product_id)
+      return { rating: 'desc' }
+    default:
+      return await prisma.product.findMany({
+        ...query
+      })
+  }
 }
