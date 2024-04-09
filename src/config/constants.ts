@@ -35,6 +35,7 @@ export const MESSAGE = {
   NOT_ADMIN_ACCOUNT: 'Not admin account',
   THIS_IS_NOT_YOURS: 'This is not yours',
   VOUCHER_NOT_FOUND: 'Voucher not found',
+  INVALID_PRICE: 'Sale Price must be less than Export Price',
   PRODUCT_NOT_EXISTED: 'Product not existed',
   VARIANT_NOT_EXISTED: 'Variant not existed',
   PRODUCT_ALREADY_EXISTED: 'Product already existed',
@@ -73,7 +74,25 @@ export const VOUCHER_TYPE = {
   ALL: 'ALL'
 }
 
-export const VARIANT_SIZE = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
+export const VARIANT_SIZE = [
+  'S',
+  'M',
+  'L',
+  'XL',
+  'XXL',
+  'XXXL',
+  '35',
+  '36',
+  '37',
+  '38',
+  '39',
+  '40',
+  '41',
+  '42',
+  '43',
+  '44',
+  '45'
+]
 
 export const STAFF_ROLE = ['staff', 'admin']
 
@@ -86,5 +105,14 @@ export const DASHBOARD_MODE = {
   THIS_WEEK: 'THIS_WEEK',
   LAST_WEEK: 'LAST_WEEK',
   LAST_MONTH: 'LAST_MONTH',
-  ADVANCED: 'ADVANCED',
+  ADVANCED: 'ADVANCED'
 }
+
+export const SORT = [
+  'Đánh giá cao',
+  'Giá tăng dần',
+  'Giá giảm dần',
+  'Mới nhất',
+  'Phổ biến nhất',
+  'Giảm giá nhiều nhất'
+] as const

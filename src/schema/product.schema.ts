@@ -94,6 +94,8 @@ export const getProductSchema = Type.Object({
   product_id: Type.Optional(numberSchema),
   category_id: Type.Optional(numberSchema),
   search: Type.Optional(Type.String()),
+  rating: Type.Optional(numberSchema),
+  sort_by: Type.Optional(Type.String()),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
