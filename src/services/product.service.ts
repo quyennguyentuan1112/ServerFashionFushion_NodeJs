@@ -195,12 +195,9 @@ export const getProductService = async ({
     // TODO: Cần thực hiện việc lấy dữ liệu product từ Analyze_Product_monthly lấy ra sum 3 tháng gần nhất tính sum của 3 tháng đó và sort theo sum
     // return { rating: 'desc' }
     case SORT[5]:
-      //   const records = await prisma.$queryRaw`
-      //   SELECT ( price_export - price_sale) as sale_percent, product_id FROM "public"."Variant" ORDER BY sale_percent DESC
-      // `
       const product_id = await prisma.variant.findMany({
-        select: { product_id: true, sale_percent: true }
-        // orderBy: [{ sale_percent: 'desc' }]
+        select: { product_id: true, percent_sale: true },
+        orderBy: [{ percent_sale: 'desc' }]
       })
       console.log(product_id)
       return { rating: 'desc' }

@@ -12,19 +12,6 @@ const prisma = new PrismaClient({
       url: DATABASE_URL
     }
   }
-}).$extends({
-  result: {
-    variant: {
-      sale_percent: {
-        // the dependencies
-        needs: { price_sale: true, price_export: true },
-        compute({ price_sale, price_export }) {
-          // the computation logic
-          return price_sale && price_export ? (price_export - price_sale) / price_export : 0
-        }
-      }
-    }
-  }
 })
 
 export default prisma
