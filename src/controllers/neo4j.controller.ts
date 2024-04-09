@@ -44,7 +44,13 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
               product_image: {
                 select: {
                   image: true,
-                  color_id: true
+                  color_id: true,
+                  color: {
+                    select: {
+                      color_code: true,
+                      name: true
+                    }
+                  }
                 }
               }
             }
