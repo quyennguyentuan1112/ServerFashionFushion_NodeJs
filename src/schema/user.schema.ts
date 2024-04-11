@@ -60,3 +60,14 @@ export const updateUserInformationSchema = Type.Object({
   date_of_birth: Type.String()
 })
 export type IUpdateUserInformation = Static<typeof updateUserInformationSchema>
+
+export const getOtpForgotPasswordSchema = Type.Object({
+  email: emailSchema
+})
+export type IGetOtpForgotPassword = Static<typeof getOtpForgotPasswordSchema>
+
+export const resetPasswordSchema = Type.Object({
+  otp_code: Type.String(),
+  newPassword: passwordSchema
+})
+export type IResetPassword = Static<typeof resetPasswordSchema>
