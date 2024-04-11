@@ -55,6 +55,8 @@ export type IGetUserDetail = Static<typeof getUserDetailSchema>
 
 export const updateUserInformationSchema = Type.Object({
   name: nameSchema,
-  phone_number: phoneNumberSchema
+  phone_number: phoneNumberSchema,
+  sex: Type.String(),
+  date_of_birth: Type.String()
 })
 export type IUpdateUserInformation = Static<typeof updateUserInformationSchema>

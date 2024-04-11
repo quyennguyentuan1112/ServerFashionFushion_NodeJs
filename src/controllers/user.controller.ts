@@ -261,7 +261,10 @@ export const updateUserInformation = async (req: Request, res: Response, next: N
     }
     const checkPhoneNumber = await prisma.user.findFirst({
       where: {
-        phone_number: data.phone_number
+        phone_number: data.phone_number,
+        NOT: {
+          id: user.id
+        }
       }
     })
 
@@ -272,7 +275,10 @@ export const updateUserInformation = async (req: Request, res: Response, next: N
       where: {
         id: user.id
       },
-      data
+      data: {
+        ...data,
+        date_of_birth: data.date_of_birth ? dayjs(data.date_of_birth).toDate() : null
+      }
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
