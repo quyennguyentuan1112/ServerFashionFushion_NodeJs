@@ -53,7 +53,9 @@ export const MESSAGE = {
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
   ORDER_ALREADY_PAID: 'Order already paid',
   STAFF_NOT_FOUND: 'Staff not found',
-  REVIEW_NOT_FOUND: 'Review not found'
+  REVIEW_NOT_FOUND: 'Review not found',
+  INVALID_OTP_CODE: 'Invalid otp code',
+  OTP_CODE_EXPIRED: 'Otp code expired'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
