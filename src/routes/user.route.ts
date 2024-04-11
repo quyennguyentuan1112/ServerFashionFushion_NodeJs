@@ -5,8 +5,10 @@ import { uploadImage } from './../services/s3.service'
 import {
   createRecipientInformationSchema,
   createUserSchema,
+  getOtpForgotPasswordSchema,
   getUserDetailSchema,
   removeRecipientInformationSchema,
+  resetPasswordSchema,
   updateRecipientInformationSchema,
   updateUserInformationSchema,
   userLoginSchema
@@ -15,10 +17,13 @@ import {
   createRecipientInformation,
   createUser,
   getAllUser,
+  getOtpForgotPassword,
+  getOtpResetPassword,
   getRecipientOfUser,
   getUserDetail,
   getUserInformation,
   removeRecipientInformation,
+  resetPassword,
   updateRecipientInformation,
   updateUserImage,
   updateUserInformation,
@@ -54,11 +59,14 @@ const UserRoute = (app: Express) => {
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
   router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
+  router.post('/forgot-pwd', validate({schema: getOtpForgotPasswordSchema, part: 'body'}), getOtpForgotPassword)
 
   router.use(validateUser)
   router.get('/infor', getUserInformation)
   router.patch('/infor', validate({schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
   router.patch('/image', uploadImage('user', 1).array('image'), updateUserImage)
+  router.get('/otp-reset-password', getOtpResetPassword)
+  router.patch('/reset-password', validate({schema: resetPasswordSchema, part: 'body' }), resetPassword)
   router.get('/recipient', getRecipientOfUser)
   router.post(
     '/recipient',
