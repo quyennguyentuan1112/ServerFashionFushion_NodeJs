@@ -30,6 +30,8 @@ model User {
   phone_number       String                  @unique
   image              String?
   password_change_at DateTime                @default(now())
+  sex                String?
+  date_of_birth      DateTime?
   last_login_at      DateTime?
   registry_at        DateTime                @default(now())
   otp_code           String?
