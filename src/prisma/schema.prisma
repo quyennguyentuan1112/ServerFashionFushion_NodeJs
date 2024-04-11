@@ -30,6 +30,8 @@ model User {
   phone_number       String                  @unique
   image              String?
   password_change_at DateTime                @default(now())
+  sex                String?
+  date_of_birth      DateTime?
   last_login_at      DateTime?
   registry_at        DateTime                @default(now())
   otp_code           String?
@@ -123,6 +125,7 @@ model Variant {
   price_import          Int?
   price_sale            Int?
   price_export          Int?
+  percent_sale          Float?
   remain_quantity       Int?
   updated_at            DateTime?
   product_id            Int
@@ -256,11 +259,11 @@ model Analyze_product_monthly {
 model Fake_review_product {
   id          Int      @id @default(autoincrement())
   product_id  Int
-  created_at  DateTime @default(now())
-  product     Product  @relation(fields: [product_id], references: [id])
   content     String?
   star        Int      @default(5)
   username    String
   avatar      String
   attachments String[] @default([])
+  created_at  DateTime @default(now())
+  product     Product  @relation(fields: [product_id], references: [id])
 }

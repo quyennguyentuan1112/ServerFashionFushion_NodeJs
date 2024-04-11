@@ -36,6 +36,13 @@ export const getFromCart = async (req: Request, res: Response, next: NextFunctio
           price_export: true,
           price_sale: true,
           remain_quantity: true,
+          color: {
+            select: {
+              id: true,
+              color_code: true,
+              name: true
+            }
+          },
           size: true,
           product_id: true,
           product: {
@@ -271,7 +278,9 @@ export const getViewedProduct = async (req: Request, res: Response, next: NextFu
           id: products_id[i]
         }
       })
-      result.push(product)
+      if (product) {
+        result.push(product)
+      }
     }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {

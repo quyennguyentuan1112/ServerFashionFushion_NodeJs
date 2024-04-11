@@ -1,4 +1,5 @@
 import { AppError } from '@/config/appError'
+import { SORT } from '@/config/constants'
 import prisma from '@/libs/prisma'
 import axios, { AxiosError } from 'axios'
 
@@ -104,4 +105,80 @@ export const getNewProductService = async (limit: number, root_category_id: numb
     product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0]?.color_id)
   })
   return products
+}
+
+interface IGetProductService {
+  product_id?: number
+  category_id?: number
+  search?: string
+  rating?: number
+  page?: number
+  limit?: number
+  sort_by?: string
+}
+
+export const getProductService = async ({
+  category_id,
+  limit,
+  page,
+  product_id,
+  rating,
+  sort_by,
+  search
+}: IGetProductService) => {
+  const handleSortBy = async (orderBy?: any) => {
+    const variants = await prisma.variant.findMany({
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            avg_rating: true,
+            product_image: {
+              select: {
+                image: true,
+                color_id: true
+              },
+              take: 1
+            }
+          }
+        }
+      },
+      where: {
+        product: {
+          category_id: category_id,
+          id: product_id,
+          avg_rating: rating ? { gte: rating } : undefined,
+          name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
+        }
+      },
+      distinct: ['product_id'],
+      orderBy
+    })
+    return variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
+  }
+  switch (sort_by) {
+    case SORT[0]:
+      return handleSortBy([{ product: { avg_rating: 'desc' } }])
+    case SORT[1]:
+      return handleSortBy([{ price_sale: 'asc' }])
+    case SORT[2]:
+      return handleSortBy([{ price_sale: 'desc' }])
+    case SORT[3]:
+      return handleSortBy([
+        {
+          product: {
+            created_at: 'desc'
+          }
+        }
+      ])
+
+    case SORT[4]:
+    // TODO: Cần thực hiện việc lấy dữ liệu product từ Analyze_Product_monthly lấy ra sum 3 tháng gần nhất tính sum của 3 tháng đó và sort theo sum
+    // return { rating: 'desc' }
+    case SORT[5]:
+      return handleSortBy([{ percent_sale: 'desc' }, { remain_quantity: 'desc' }])
+    default:
+      return await handleSortBy()
+  }
 }

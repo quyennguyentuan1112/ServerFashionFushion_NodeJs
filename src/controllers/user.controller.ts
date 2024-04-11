@@ -257,14 +257,17 @@ export const getUserInformation = async (req: Request, res: Response, next: Next
 
 export const updateUserInformation = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
-  const newInfor = req.body as IUpdateUserInformation
+  const data = req.body as IUpdateUserInformation
   try {
     if (!user) {
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
     }
     const checkPhoneNumber = await prisma.user.findFirst({
       where: {
-        phone_number: newInfor.phone_number
+        phone_number: data.phone_number,
+        NOT: {
+          id: user.id
+        }
       }
     })
 
@@ -276,8 +279,8 @@ export const updateUserInformation = async (req: Request, res: Response, next: N
         id: user.id
       },
       data: {
-        name: newInfor.name,
-        phone_number: newInfor.phone_number
+        ...data,
+        date_of_birth: data.date_of_birth ? dayjs(data.date_of_birth).toDate() : null
       }
     })
 
