@@ -277,7 +277,9 @@ export const getViewedProduct = async (req: Request, res: Response, next: NextFu
           id: products_id[i]
         }
       })
-      result.push(product)
+      if (product) {
+        result.push(product)
+      }
     }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
