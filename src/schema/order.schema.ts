@@ -74,3 +74,9 @@ export const getOrderOfUserWithStateSchema = Type.Object({
   limit: Type.Optional(numberSchema)
 })
 export type IGetOrderOfUserWithState = Static<typeof getOrderOfUserWithStateSchema>
+
+export const orderDetailOfUserNotYetReviewSchema = Type.Object({
+  limit: Type.Optional(numberSchema),
+  page: Type.Optional(numberSchema)
+})
+export type IOrderDetailOfUserNotYetReview = Static<typeof orderDetailOfUserNotYetReviewSchema>
