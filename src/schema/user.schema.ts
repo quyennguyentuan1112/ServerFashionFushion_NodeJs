@@ -71,3 +71,16 @@ export const resetPasswordSchema = Type.Object({
   newPassword: passwordSchema
 })
 export type IResetPassword = Static<typeof resetPasswordSchema>
+
+export const resetPasswordForgotSchema = Type.Object({
+  email: emailSchema,
+  newPassword: passwordSchema,
+  otp_code: Type.String()
+})
+export type IResetPasswordForgot = Static<typeof resetPasswordForgotSchema>
+
+export const verifyOtpCodeSchema = Type.Object({
+  email: emailSchema,
+  otp_code: Type.String()
+})
+export type IVerifyOtpCode = Static<typeof verifyOtpCodeSchema>

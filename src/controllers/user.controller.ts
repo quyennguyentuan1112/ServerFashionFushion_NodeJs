@@ -11,7 +11,9 @@ import {
   IRemoveRecipientInformation,
   IUpdateUserInformation,
   IResetPassword,
-  IGetOtpForgotPassword
+  IGetOtpForgotPassword,
+  IVerifyOtpCode,
+  IResetPasswordForgot
 } from '@/schema/user.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
@@ -326,7 +328,7 @@ export const getOtpResetPassword = async (req: Request, res: Response, next: Nex
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
     }
     const otpCode = Math.floor(1000 + Math.random() * 9000).toString()
-    const otpExpireAt = dayjs().add(15, 'minute').toDate()
+    const otpExpireAt = dayjs().add(20, 'minute').toDate()
     const userInfor = await prisma.user.update({
       where: {
         id: user.id
@@ -355,7 +357,7 @@ export const getOtpForgotPassword = async (req: Request, res: Response, next: Ne
       throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
     }
     const otpCode = Math.floor(1000 + Math.random() * 9000).toString()
-    const otpExpireAt = dayjs().add(15, 'minute').toDate()
+    const otpExpireAt = dayjs().add(20, 'minute').toDate()
     const userInfor = await prisma.user.update({
       where: {
         id: user.id
@@ -403,6 +405,64 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
       }
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newUserInfor))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const verifyOtpCode = async (req: Request, res: Response, next: NextFunction) => {
+  const {email, otp_code} = req.body as IVerifyOtpCode
+  try {
+    const userInfor = await prisma.user.findFirst({
+      where: {
+        email
+      }
+    })
+    if (!userInfor) {
+      throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
+    }
+    if (otp_code != userInfor?.otp_code) {
+      throw new AppError('BAD_REQUEST', 'INVALID_OTP_CODE')
+    }
+    if (dayjs().isAfter(dayjs(userInfor.otp_expired_at))) {
+      throw new AppError('BAD_REQUEST', 'OTP_CODE_EXPIRED')
+    }
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const resetPasswordForgot = async (req: Request, res: Response, next: NextFunction) => {
+  const {email, otp_code, newPassword} = req.body as IResetPasswordForgot
+  try {
+    const userInfor = await prisma.user.findFirst({
+      where: {
+        email
+      }
+    })
+    if (!userInfor) {
+      throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
+    }
+    if (otp_code != userInfor?.otp_code) {
+      throw new AppError('BAD_REQUEST', 'INVALID_OTP_CODE')
+    }
+    if (dayjs().isAfter(dayjs(userInfor.otp_expired_at))) {
+      throw new AppError('BAD_REQUEST', 'OTP_CODE_EXPIRED')
+    }
+    const hashedPw = await hash(newPassword, 12)
+    await prisma.user.update({
+      where: {
+        id: userInfor.id
+      },
+      data: {
+        password: hashedPw,
+        otp_code: null,
+        otp_expired_at: null,
+        password_change_at: new Date()
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
   }
