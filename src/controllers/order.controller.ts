@@ -8,10 +8,16 @@ import {
   IGetOrderDetail,
   IGetOrderOfUserFromAdmin,
   IGetOrderOfUserWithState,
+  IOrderDetailOfUserNotYetReview,
   IUpdateOrderState
 } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { getAllOrderService, getOrderWithStateService } from '@/services/order.service'
+import {
+  getAllOrderService,
+  getOrderWithStateService,
+  createOrderService,
+  cancelOrderService
+} from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
 import { payos } from '@/libs/payos'
 
@@ -98,7 +104,6 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         payment_method_id: orderInfomation.payment_method_id
       }
     })
-
     //create orderDetail and update variant quantity
     await Promise.all(
       orderInfomation.variant_order.map(async (item) => {
@@ -137,6 +142,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
         })
       })
     )
+    createOrderService(orderInfomation.variant_order)
     const paymentLink = await payos.createPaymentLink({
       cancelUrl: 'fashionfushion://Result',
       returnUrl: 'fashionfushion://Result',
@@ -217,13 +223,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
                 product: {
                   select: {
                     id: true,
-                    name: true,
-                    product_image: {
-                      select: {
-                        image: true,
-                        color_id: true
-                      }
-                    }
+                    name: true
                   }
                 },
                 id: true,
@@ -237,11 +237,22 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
     if (!result) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
     }
-    result.order_detail.map((item) => {
-      item.variant.product.product_image = item.variant.product.product_image.filter(
-        (productImage) => productImage.color_id === item.variant.color.id
-      )
-    })
+    let orderDetailFinal = await Promise.all(
+      result.order_detail.map(async (order_detail) => {
+        let image = await prisma.product_image.findFirst({
+          where: {
+            product_id: order_detail.variant.product.id,
+            color_id: order_detail.variant.color.id
+          },
+          select: {
+            image: true
+          }
+        })
+
+        return { ...order_detail, image: image }
+      })
+    )
+    result.order_detail = orderDetailFinal
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
@@ -269,7 +280,7 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
       checkOrder.state === ORDER_STATE.WAITING &&
       (new_state === ORDER_STATE.CONFIRM || new_state === ORDER_STATE.CANCEL)
     ) {
-      await prisma.order.update({
+      const record = await prisma.order.update({
         where: {
           id: checkOrder.id
         },
@@ -277,6 +288,11 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
           state: new_state
         }
       })
+      if (new_state === ORDER_STATE.CANCEL) {
+        const year = dayjs(record.created_at).year()
+        const month = dayjs(record.created_at).month() + 1
+        cancelOrderService(checkOrder.id, month, year)
+      }
     } else if (checkOrder.state === ORDER_STATE.CONFIRM && new_state === ORDER_STATE.SHIPPING) {
       await prisma.order.update({
         where: {
@@ -326,7 +342,7 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
     if (checkOrder.state === ORDER_STATE.WAITING && new_state === ORDER_STATE.CANCEL) {
-      await prisma.order.update({
+      const record = await prisma.order.update({
         where: {
           id: checkOrder.id
         },
@@ -334,6 +350,11 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
           state: new_state
         }
       })
+      if (new_state === ORDER_STATE.CANCEL) {
+        const year = dayjs(record.created_at).year()
+        const month = dayjs(record.created_at).month() + 1
+        cancelOrderService(checkOrder.id, month, year)
+      }
     } else if (checkOrder.state === ORDER_STATE.SHIPPING && new_state === ORDER_STATE.DONE) {
       await prisma.order.update({
         where: {
@@ -432,8 +453,8 @@ export const getOrderOfUserWithState = async (req: Request, res: Response, next:
           user_id: user.id
         }
       },
-      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
-      take: limit ? parseInt(limit) : 10,
+      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '6') : undefined,
+      take: limit ? parseInt(limit) : 6,
       orderBy: {
         created_at: 'desc'
       },
@@ -475,6 +496,7 @@ export const getOrderOfUserWithState = async (req: Request, res: Response, next:
 
 export const orderDetailOfUserNotYetReview = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
+  const { limit, page } = req.query as IOrderDetailOfUserNotYetReview
   try {
     if (!user) {
       throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
@@ -484,10 +506,18 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
         order: {
           recipient_information: {
             user_id: user.id
-          }
+          },
+          state: ORDER_STATE.DONE
         },
         review: {
           none: {}
+        }
+      },
+      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
+      take: limit ? parseInt(limit) : 10,
+      orderBy: {
+        order: {
+          done_at: 'desc'
         }
       },
       include: {
@@ -512,19 +542,20 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
     })
 
     let result = await Promise.all(
-      orderDetail.map(async (item) => {
+      orderDetail.map(async (order_detail) => {
         let image = await prisma.product_image.findFirst({
           where: {
-            product_id: item.variant.product.id,
-            color_id: item.variant.color.id
+            product_id: order_detail.variant.product.id,
+            color_id: order_detail.variant.color.id
           },
           select: {
             image: true
           }
         })
-        return { ...item, image }
+        return { ...order_detail, image: image }
       })
     )
+
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
