@@ -8,10 +8,12 @@ import {
   getOtpForgotPasswordSchema,
   getUserDetailSchema,
   removeRecipientInformationSchema,
+  resetPasswordForgotSchema,
   resetPasswordSchema,
   updateRecipientInformationSchema,
   updateUserInformationSchema,
-  userLoginSchema
+  userLoginSchema,
+  verifyOtpCodeSchema
 } from '@/schema/user.schema'
 import {
   createRecipientInformation,
@@ -24,10 +26,12 @@ import {
   getUserInformation,
   removeRecipientInformation,
   resetPassword,
+  resetPasswordForgot,
   updateRecipientInformation,
   updateUserImage,
   updateUserInformation,
-  userLogin
+  userLogin,
+  verifyOtpCode
 } from '@/controllers/user.controller'
 import {
   addToCart,
@@ -60,6 +64,8 @@ const UserRoute = (app: Express) => {
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
   router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
   router.post('/forgot-pwd', validate({schema: getOtpForgotPasswordSchema, part: 'body'}), getOtpForgotPassword)
+  router.post('/verify-otp', validate({schema: verifyOtpCodeSchema, part: 'body'}), verifyOtpCode)
+  router.patch('/reset-pwd-forgot', validate({schema: resetPasswordForgotSchema, part: 'body'}), resetPasswordForgot)
 
   router.use(validateUser)
   router.get('/infor', getUserInformation)
