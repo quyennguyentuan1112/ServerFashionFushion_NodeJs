@@ -23,11 +23,11 @@ export const validateAdmin = async (req: Request, res: Response, next: NextFunct
     const authToken = authFragments[1]
     const validatedToken = validateJSONToken(authToken)
     const id_user = parseJwt(authFragments[1]).id
-    let user = await prisma.staff.findFirst({ where: { id: id_user } })
-    if (!user) {
+    let admin = await prisma.staff.findFirst({ where: { id: id_user } })
+    if (!admin) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
-    req.admin = user as unknown as RequestUser
+    req.admin = admin
     next()
   } catch (error: any) {
     next(error)

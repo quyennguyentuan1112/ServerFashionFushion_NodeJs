@@ -17,14 +17,13 @@ export type RequestUser = Prisma.UserGetPayload<{
 export type RequestAdmin = Prisma.StaffGetPayload<{
   select: {
     id: true
-    username: true
+    name: true
     email: true
-    phone: true
-    address: true
+    phone_number: true
+    image: true
+    last_login_at: true
+    registry_at: true
     role: true
-    avatar: true
-    created_at: true
-    updated_at: true
   }
 }>
 

@@ -22,7 +22,6 @@ export const validateUser = async (req: Request, res: Response, next: NextFuncti
 
     const authToken = authFragments[1]
     const validatedToken = validateJSONToken(authToken)
-    console.log(validatedToken)
     const id_user = parseJwt(authFragments[1]).id
     let user = await prisma.user.findFirst({
       where: { id: id_user },
@@ -41,7 +40,7 @@ export const validateUser = async (req: Request, res: Response, next: NextFuncti
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
-    req.user = user as unknown as RequestUser
+    req.user = user
     next()
   } catch (error: any) {
     next(error)
