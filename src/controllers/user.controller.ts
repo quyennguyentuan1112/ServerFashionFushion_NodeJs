@@ -245,13 +245,8 @@ export const getUserInformation = async (req: Request, res: Response, next: Next
     if (!user) {
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
     }
-    const userInfo = await prisma.user.findFirst({
-      where: {
-        id: user.id
-      }
-    })
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', userInfo || undefined))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', user))
   } catch (error: any) {
     next(error)
   }
@@ -411,7 +406,7 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 }
 
 export const verifyOtpCode = async (req: Request, res: Response, next: NextFunction) => {
-  const {email, otp_code} = req.body as IVerifyOtpCode
+  const { email, otp_code } = req.body as IVerifyOtpCode
   try {
     const userInfor = await prisma.user.findFirst({
       where: {
@@ -434,7 +429,7 @@ export const verifyOtpCode = async (req: Request, res: Response, next: NextFunct
 }
 
 export const resetPasswordForgot = async (req: Request, res: Response, next: NextFunction) => {
-  const {email, otp_code, newPassword} = req.body as IResetPasswordForgot
+  const { email, otp_code, newPassword } = req.body as IResetPasswordForgot
   try {
     const userInfor = await prisma.user.findFirst({
       where: {
