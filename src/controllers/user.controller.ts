@@ -245,7 +245,6 @@ export const getUserInformation = async (req: Request, res: Response, next: Next
     if (!user) {
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
     }
-
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', user))
   } catch (error: any) {
     next(error)
