@@ -112,9 +112,11 @@ interface IGetProductService {
   category_id?: number
   search?: string
   rating?: number
-  page?: number
-  limit?: number
+  page: number
+  limit: number
   sort_by?: string
+  minPrice?: number
+  maxPrice?: number
 }
 
 export const getProductService = async ({
@@ -124,7 +126,9 @@ export const getProductService = async ({
   product_id,
   rating,
   sort_by,
-  search
+  search,
+  minPrice,
+  maxPrice
 }: IGetProductService) => {
   const handleSortBy = async (orderBy?: any) => {
     const variants = await prisma.variant.findMany({
@@ -150,9 +154,19 @@ export const getProductService = async ({
           id: product_id,
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
-        }
+        },
+        AND: [
+          {
+            price_sale: minPrice ? { gte: minPrice } : undefined
+          },
+          {
+            price_sale: maxPrice ? { lte: maxPrice } : undefined
+          }
+        ]
       },
       distinct: ['product_id'],
+      take: limit,
+      skip: (page - 1) * limit,
       orderBy
     })
     return variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
