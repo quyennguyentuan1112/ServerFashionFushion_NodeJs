@@ -150,7 +150,11 @@ export const getProductService = async ({
       },
       where: {
         product: {
-          category_id: category_id,
+          OR: [
+            { category_id: category_id },
+            { category: { parent_category_id: category_id } },
+            { category: { parent_category: { parent_category_id: category_id } } }
+          ],
           id: product_id,
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
