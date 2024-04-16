@@ -488,13 +488,14 @@ export const signInWithGoogle = async (req: Request, res: Response, next: NextFu
         }
       })
     } else {
-      user = await prisma.user.create({
+      ;(user = await prisma.user.create({
         data: {
           image: userInfo.picture,
           name: userInfo.name,
           email: userInfo.email
         }
-      })
+      })),
+        await session.run('MERGE (u:User {id: $id, email: $email})', { id: user.id, email: user.email })
     }
     //Trả về token để đăng nhập nhanh
     const token = createJSONToken(user.id)
