@@ -1,3 +1,4 @@
+import { addCategory } from './category.controller'
 import { STAFF_ROLE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { NextFunction, Request, Response } from 'express'
@@ -23,6 +24,7 @@ import dayjs from 'dayjs'
 import { IGetUserDetail } from '@/schema/user.schema'
 import { deleteImage } from '@/services/s3.service'
 import { sendMail } from '@/services/mail.service'
+import { getUserInfoGoogle } from '@/services/google.service'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -84,7 +86,7 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     if (!user) {
       throw new AppError('NOT_FOUND', 'ACCOUNT_NOT_FOUND')
     }
-    const isPassword = await compare(password, user.password)
+    const isPassword = await compare(password, user.password || '')
 
     if (!isPassword) {
       throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
@@ -458,6 +460,51 @@ export const resetPasswordForgot = async (req: Request, res: Response, next: Nex
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
+    next(error)
+  }
+}
+
+export const signInWithGoogle = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { googleToken } = req.params
+    if (!googleToken || !googleToken.length) throw new AppError('BAD_REQUEST', 'GOOGLE_TOKEN_REQUIRED')
+    let userInfo = await getUserInfoGoogle(googleToken)
+    if ('error' in userInfo) {
+      throw new AppError('BAD_REQUEST', 'GOOGLE_TOKEN_INVALID')
+    }
+    let user = await prisma.user.findFirst({
+      where: {
+        email: userInfo.email
+      }
+    })
+    if (user) {
+      await prisma.user.update({
+        data: {
+          image: userInfo.picture,
+          name: userInfo.name
+        },
+        where: {
+          email: userInfo.email
+        }
+      })
+    } else {
+      user = await prisma.user.create({
+        data: {
+          image: userInfo.picture,
+          name: userInfo.name,
+          email: userInfo.email
+        }
+      })
+    }
+    //Trả về token để đăng nhập nhanh
+    const token = createJSONToken(user.id)
+    return res.json(
+      resultTemplate('SUCCESS', 'SUCCESS', {
+        token,
+        user: { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number }
+      })
+    )
+  } catch (error) {
     next(error)
   }
 }
