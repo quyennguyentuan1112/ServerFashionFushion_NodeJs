@@ -588,7 +588,7 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
   try {
     const products = await prisma.product.findMany({
       skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
-      take: limit ? parseInt(limit) : 10
+      take: limit ? parseInt(limit) : undefined
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
