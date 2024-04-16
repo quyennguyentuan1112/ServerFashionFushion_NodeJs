@@ -144,8 +144,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
     )
     createOrderService(orderInfomation.variant_order)
     const paymentLink = await payos.createPaymentLink({
-      cancelUrl: 'fashionfushion://Result',
-      returnUrl: 'fashionfushion://Result',
+      cancelUrl: 'https://ddf0-2402-800-6311-f3eb-99b7-e2bc-df6-30c3.ngrok-free.app/checkout',
+      returnUrl: 'https://ddf0-2402-800-6311-f3eb-99b7-e2bc-df6-30c3.ngrok-free.app/checkout',
       orderCode: newOrder.id,
       amount: newOrder.amount,
       description: `Thanh toán đơn hàng ${newOrder.id}`

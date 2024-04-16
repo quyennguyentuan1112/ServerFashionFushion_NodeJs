@@ -343,7 +343,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
 }
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
-  const { page, limit, search, category_id, rating, sort_by } = req.query as IGetProduct
+  const { page, limit, search, category_id, rating, sort_by, maxPrice, minPrice, product_id } = req.query as IGetProduct
   try {
     const products = await getProductService({
       category_id: category_id ? parseInt(category_id) : undefined,
@@ -351,7 +351,10 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
       page: page ? parseInt(page) : 1,
       rating: rating ? parseInt(rating) : undefined,
       search: search,
-      sort_by: sort_by
+      sort_by: sort_by,
+      product_id: product_id ? parseInt(product_id) : undefined,
+      minPrice: minPrice ? parseInt(minPrice) : undefined,
+      maxPrice: maxPrice ? parseInt(maxPrice) : undefined
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
