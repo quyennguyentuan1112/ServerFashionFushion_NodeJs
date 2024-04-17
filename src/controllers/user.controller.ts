@@ -466,7 +466,7 @@ export const resetPasswordForgot = async (req: Request, res: Response, next: Nex
 
 export const signInWithGoogle = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { googleToken } = req.params
+    const { googleToken } = req.body
     if (!googleToken || !googleToken.length) throw new AppError('BAD_REQUEST', 'GOOGLE_TOKEN_REQUIRED')
     let userInfo = await getUserInfoGoogle(googleToken)
     if ('error' in userInfo) {

@@ -68,11 +68,7 @@ const UserRoute = (app: Express) => {
   router.post('/forgot-pwd', validate({ schema: getOtpForgotPasswordSchema, part: 'body' }), getOtpForgotPassword)
   router.post('/verify-otp', validate({ schema: verifyOtpCodeSchema, part: 'body' }), verifyOtpCode)
   router.patch('/reset-pwd-forgot', validate({ schema: resetPasswordForgotSchema, part: 'body' }), resetPasswordForgot)
-  router.get(
-    '/login/google/:googleToken',
-    validate({ part: 'params', schema: signInWithGoogleSchema }),
-    signInWithGoogle
-  )
+  router.post('/login/google', validate({ part: 'body', schema: signInWithGoogleSchema }), signInWithGoogle)
 
   router.use(validateUser)
   router.get('/infor', getUserInformation)
