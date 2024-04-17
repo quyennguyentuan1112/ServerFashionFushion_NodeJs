@@ -84,3 +84,8 @@ export const verifyOtpCodeSchema = Type.Object({
   otp_code: Type.String()
 })
 export type IVerifyOtpCode = Static<typeof verifyOtpCodeSchema>
+
+export const signInWithGoogleSchema = Type.Object({
+  googleToken: Type.String()
+})
+export type ISignInWithGoogle = Static<typeof signInWithGoogleSchema>

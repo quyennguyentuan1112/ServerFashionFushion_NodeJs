@@ -84,6 +84,9 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
   const id = parseInt(req.query.id as string)
   try {
     const product = await prisma.product.findFirst({
+      include: {
+        product_image: true
+      },
       where: {
         id
       }
@@ -91,11 +94,29 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
     if (!product) {
       throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
     }
-
+    const productHasOrder = await prisma.order_detail.findFirst({
+      where: {
+        variant: {
+          product_id: id
+        }
+      }
+    })
+    if (productHasOrder) {
+      throw new AppError('BAD_REQUEST', 'PRODUCT_HAS_ORDER')
+    }
+    console.log(productHasOrder)
     await prisma.variant.deleteMany({
       where: {
         product_id: id
       }
+    })
+    await prisma.product_image.deleteMany({
+      where: {
+        product_id: id
+      }
+    })
+    product.product_image.map(async (item) => {
+      await deleteImage(item.image)
     })
 
     await prisma.product.delete({
