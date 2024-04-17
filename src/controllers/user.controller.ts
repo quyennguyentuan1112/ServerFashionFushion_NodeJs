@@ -22,7 +22,7 @@ import { session } from '@/neo4j/configDbNeo4j'
 import dayjs from 'dayjs'
 import { IGetUserDetail } from '@/schema/user.schema'
 import { deleteImage } from '@/services/s3.service'
-import { sendMail } from '@/services/mail.service'
+import { resetPwdUserService, sendMail } from '@/services/mail.service'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -332,7 +332,7 @@ export const getOtpResetPassword = async (req: Request, res: Response, next: Nex
         otp_expired_at: otpExpireAt
       }
     })
-    sendMail(otpCode, userInfor.email)
+    resetPwdUserService(userInfor.email, otpCode, userInfor.name)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -361,7 +361,7 @@ export const getOtpForgotPassword = async (req: Request, res: Response, next: Ne
         otp_expired_at: otpExpireAt
       }
     })
-    sendMail(otpCode, userInfor.email)
+    resetPwdUserService(userInfor.email, otpCode, userInfor.name)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
