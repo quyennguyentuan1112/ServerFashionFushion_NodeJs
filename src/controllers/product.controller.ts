@@ -84,6 +84,9 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
   const id = parseInt(req.query.id as string)
   try {
     const product = await prisma.product.findFirst({
+      include: {
+        product_image: true
+      },
       where: {
         id
       }
@@ -97,12 +100,12 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
         product_id: id
       }
     })
-    const images = await prisma.product_image.findMany({
+    await prisma.product_image.deleteMany({
       where: {
         product_id: id
       }
     })
-    images.map(async (item) => {
+    product.product_image.map(async (item) => {
       await deleteImage(item.image)
     })
 
