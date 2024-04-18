@@ -1,4 +1,3 @@
-import { addCategory } from './category.controller'
 import { STAFF_ROLE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { NextFunction, Request, Response } from 'express'
@@ -23,8 +22,8 @@ import { session } from '@/neo4j/configDbNeo4j'
 import dayjs from 'dayjs'
 import { IGetUserDetail } from '@/schema/user.schema'
 import { deleteImage } from '@/services/s3.service'
+import { resetPwdUserService, sendMail } from '@/services/mail.service'
 import { getUserInfoGoogle } from '@/services/google.service'
-import { resetPwdUserService } from '@/services/mail.service'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
