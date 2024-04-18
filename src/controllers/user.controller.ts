@@ -105,7 +105,15 @@ export const userLogin = async (req: Request, res: Response, next: NextFunction)
     return res.status(200).json(
       resultTemplate('SUCCESS', 'SUCCESS', {
         token: token,
-        user: { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number }
+        user: {
+          id: user.id,
+          name: user.name,
+          sex: user.sex,
+          date_of_birth: user.date_of_birth,
+          email: user.email,
+          phone_number: user.phone_number,
+          image: user.image
+        }
       })
     )
   } catch (error: any) {
@@ -272,7 +280,18 @@ export const updateUserInformation = async (req: Request, res: Response, next: N
     if (checkPhoneNumber && checkPhoneNumber.id != user.id) {
       throw new AppError('BAD_REQUEST', 'PHONE_NUMBER_EXISTED')
     }
+    console.log(data.date_of_birth)
     const result = await prisma.user.update({
+      select: {
+        image: true,
+        date_of_birth: true,
+        email: true,
+        id: true,
+        name: true,
+        last_login_at: true,
+        phone_number: true,
+        sex: true
+      },
       where: {
         id: user.id
       },
@@ -304,6 +323,16 @@ export const updateUserImage = async (req: Request, res: Response, next: NextFun
       deleteImage(checkImage.image)
     }
     const result = await prisma.user.update({
+      select: {
+        image: true,
+        date_of_birth: true,
+        email: true,
+        id: true,
+        name: true,
+        last_login_at: true,
+        phone_number: true,
+        sex: true
+      },
       where: {
         id: user.id
       },
