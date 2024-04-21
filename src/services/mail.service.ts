@@ -19,7 +19,7 @@ export const resetPwdUserService = (email: string, otp_code: string, name: strin
     </div>
   </div>
 </div>`
-sendMail(email, html, 'OTP Verification')
+  sendMail(email, html, 'OTP Verification')
 }
 
 export const sendMail = async (email: string, html: string, subject: string) => {

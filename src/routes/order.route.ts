@@ -4,20 +4,20 @@ import { validateAdmin } from '@/middlewares/admin.middlewate'
 import { validateUser } from '@/middlewares/user.middleware'
 import {
   createOrder,
-  getAllOrder,
   getOrderDetail,
   getOrderOfUser,
-  getOrderOfUserFromAdmin,
-  getOrderOfUserWithState,
   payosTransferHandler,
   updateOrderStateAdmin,
   updateOrderStateUser,
-  orderDetailOfUserNotYetReview
+  orderDetailOfUserNotYetReview,
+  getOrderAdmin
 } from '@/controllers/order.controller'
 import {
   createOrderSchema,
+  getOrderAdminSchema,
   getOrderDetailSchema,
   getOrderOfUserFromAdminSchema,
+  getOrderOfUserSchema,
   getOrderOfUserWithStateSchema,
   orderDetailOfUserNotYetReviewSchema,
   payosHandlePaymentSchema,
@@ -30,7 +30,9 @@ const OrderRoute = (app: Express) => {
   router.post('/payment/transfer', payosTransferHandler)
 
   router.post('/create', validateUser, validate({ schema: createOrderSchema, part: 'body' }), createOrder)
-  router.get('/user', validateUser, getOrderOfUser)
+  router.get('/user', validateUser, validate({ schema: getOrderOfUserSchema, part: 'query' }), getOrderOfUser)
+  router.get('/admin', validateAdmin, validate({ schema: getOrderAdminSchema, part: 'query' }), getOrderAdmin)
+
   router.get('/detail', validate({ schema: getOrderDetailSchema, part: 'query' }), getOrderDetail)
   router.patch(
     '/state-user',
@@ -38,16 +40,14 @@ const OrderRoute = (app: Express) => {
     validate({ schema: updateOrderStateSchema, part: 'query' }),
     updateOrderStateUser
   )
-  router.get(
-    '/user-state',
-    validateUser,
-    validate({ schema: getOrderOfUserWithStateSchema, part: 'query' }),
-    getOrderOfUserWithState
-  )
+
   router.patch('/state-admin', validate({ schema: updateOrderStateSchema, part: 'query' }), updateOrderStateAdmin)
-  router.get('/', getAllOrder)
-  router.get('/not-review', validateUser, validate({schema: orderDetailOfUserNotYetReviewSchema, part: 'query'}), orderDetailOfUserNotYetReview)
-  router.get('/admin/user', validate({ schema: getOrderOfUserFromAdminSchema, part: 'query' }), getOrderOfUserFromAdmin)
+  router.get(
+    '/not-review',
+    validateUser,
+    validate({ schema: orderDetailOfUserNotYetReviewSchema, part: 'query' }),
+    orderDetailOfUserNotYetReview
+  )
   return app.use('/order', router)
 }
 
