@@ -271,7 +271,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
 }
 
 export const updateOrderStateAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  const { order_id, new_state } = req.query as IUpdateOrderState
+  const { order_id, state } = req.query as IUpdateOrderState
   try {
     const checkOrder = await prisma.order.findFirst({
       where: {
@@ -287,39 +287,36 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
     if (checkOrder.state === ORDER_STATE.DONE) {
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
-    if (
-      checkOrder.state === ORDER_STATE.WAITING &&
-      (new_state === ORDER_STATE.CONFIRM || new_state === ORDER_STATE.CANCEL)
-    ) {
+    if (checkOrder.state === ORDER_STATE.WAITING && (state === ORDER_STATE.CONFIRM || state === ORDER_STATE.CANCEL)) {
       const record = await prisma.order.update({
         where: {
           id: checkOrder.id
         },
         data: {
-          state: new_state
+          state: state
         }
       })
-      if (new_state === ORDER_STATE.CANCEL) {
+      if (state === ORDER_STATE.CANCEL) {
         const year = dayjs(record.created_at).year()
         const month = dayjs(record.created_at).month() + 1
         cancelOrderService(checkOrder.id, month, year)
       }
-    } else if (checkOrder.state === ORDER_STATE.CONFIRM && new_state === ORDER_STATE.SHIPPING) {
+    } else if (checkOrder.state === ORDER_STATE.CONFIRM && state === ORDER_STATE.SHIPPING) {
       await prisma.order.update({
         where: {
           id: checkOrder.id
         },
         data: {
-          state: new_state
+          state: state
         }
       })
-    } else if (checkOrder.state === ORDER_STATE.SHIPPING && new_state === ORDER_STATE.DONE) {
+    } else if (checkOrder.state === ORDER_STATE.SHIPPING && state === ORDER_STATE.DONE) {
       await prisma.order.update({
         where: {
           id: checkOrder.id
         },
         data: {
-          state: new_state
+          state: state
         }
       })
     } else {
@@ -331,11 +328,11 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
   }
 }
 
-export const updateOrderStateUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { order_id, new_state } = req.query as IUpdateOrderState
+export const userCancelOrder = async (req: Request, res: Response, next: NextFunction) => {
+  const { order_id } = req.query as IUpdateOrderState
   const user = req.user
   try {
-    const checkOrder = await prisma.order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: parseInt(order_id),
         recipient_information: {
@@ -343,41 +340,30 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
         }
       }
     })
-    if (!checkOrder) {
+    if (!order) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
     }
-    if (checkOrder.state === ORDER_STATE.CANCEL) {
+    if (order.state === ORDER_STATE.CANCEL) {
       throw new AppError('BAD_REQUEST', 'ORDER_WAS_CANCELLED')
     }
-    if (checkOrder.state === ORDER_STATE.DONE) {
+    if (order.state === ORDER_STATE.DONE) {
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
-    if (checkOrder.state === ORDER_STATE.WAITING && new_state === ORDER_STATE.CANCEL) {
-      const record = await prisma.order.update({
-        where: {
-          id: checkOrder.id
-        },
-        data: {
-          state: new_state
-        }
-      })
-      if (new_state === ORDER_STATE.CANCEL) {
-        const year = dayjs(record.created_at).year()
-        const month = dayjs(record.created_at).month() + 1
-        cancelOrderService(checkOrder.id, month, year)
-      }
-    } else if (checkOrder.state === ORDER_STATE.SHIPPING && new_state === ORDER_STATE.DONE) {
-      await prisma.order.update({
-        where: {
-          id: checkOrder.id
-        },
-        data: {
-          state: new_state
-        }
-      })
-    } else {
-      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    if (order.state !== ORDER_STATE.WAITING) {
+      throw new AppError('BAD_REQUEST', 'ORDER_CAN_NOT_CANCEL')
     }
+    const record = await prisma.order.update({
+      where: {
+        id: order.id
+      },
+      data: {
+        state: ORDER_STATE.CANCEL
+      }
+    })
+    const year = dayjs(record.created_at).year()
+    const month = dayjs(record.created_at).month() + 1
+    cancelOrderService(order.id, month, year)
+
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)

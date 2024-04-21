@@ -33,9 +33,14 @@ export type IGetOrderDetail = Static<typeof getOrderDetailSchema>
 
 export const updateOrderStateSchema = Type.Object({
   order_id: numberSchema,
-  new_state: Type.String()
+  state: Type.String()
 })
 export type IUpdateOrderState = Static<typeof updateOrderStateSchema>
+
+export const userCancelOrderSchema = Type.Object({
+  order_id: numberSchema
+})
+export type IUserCancelOrder = Static<typeof userCancelOrderSchema>
 
 export const payosHandlePaymentSchema = Type.Object({
   code: Type.String(),
