@@ -68,11 +68,27 @@ export const payosHandlePaymentSchema = Type.Object({
 })
 export type IPayosHandlePayment = Static<typeof payosHandlePaymentSchema>
 
+export const getOrderOfUserSchema = Type.Object({
+  state: Type.Optional(Type.String()),
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema)
+})
+export type IGetOrderOfUser = Static<typeof getOrderOfUserSchema>
+
+export const getOrderAdminSchema = Type.Object({
+  state: Type.Optional(Type.String()),
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema),
+  user_id: Type.Optional(numberSchema)
+})
+export type IGetOrderAdmin = Static<typeof getOrderAdminSchema>
+
 export const getOrderOfUserWithStateSchema = Type.Object({
   state: Type.String(),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
+
 export type IGetOrderOfUserWithState = Static<typeof getOrderOfUserWithStateSchema>
 
 export const orderDetailOfUserNotYetReviewSchema = Type.Object({

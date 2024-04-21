@@ -5,7 +5,9 @@ import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
 import {
   ICreateOrder,
+  IGetOrderAdmin,
   IGetOrderDetail,
+  IGetOrderOfUser,
   IGetOrderOfUserFromAdmin,
   IGetOrderOfUserWithState,
   IOrderDetailOfUserNotYetReview,
@@ -172,12 +174,28 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
     if (!user) {
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
-    const waiting = await getOrderWithStateService(ORDER_STATE.WAITING, user?.id)
-    const confirm = await getOrderWithStateService(ORDER_STATE.CONFIRM, user?.id)
-    const shipping = await getOrderWithStateService(ORDER_STATE.SHIPPING, user?.id)
-    const done = await getOrderWithStateService(ORDER_STATE.DONE, user?.id)
-    const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user?.id)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
+    const { state, page, limit } = req.query as IGetOrderOfUser
+    const orders = await getOrderWithStateService({
+      state,
+      user_id: user.id,
+      page: page ? parseInt(page) : 1,
+      limit: limit ? parseInt(limit) : 5
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getOrderAdmin = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { state, page, limit, user_id } = req.query as IGetOrderAdmin
+    const orders = await getOrderWithStateService({
+      state: state,
+      page: page ? parseInt(page) : 1,
+      limit: limit ? parseInt(limit) : 5
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
   } catch (error: any) {
     next(error)
   }
@@ -373,41 +391,6 @@ export const updateOrderStateUser = async (req: Request, res: Response, next: Ne
   }
 }
 
-export const getAllOrder = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const waiting = await getAllOrderService(ORDER_STATE.WAITING)
-    const confirm = await getAllOrderService(ORDER_STATE.CONFIRM)
-    const shipping = await getAllOrderService(ORDER_STATE.SHIPPING)
-    const done = await getAllOrderService(ORDER_STATE.DONE)
-    const cancel = await getAllOrderService(ORDER_STATE.CANCEL)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const getOrderOfUserFromAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  const { user_id } = req.query as IGetOrderOfUserFromAdmin
-  try {
-    const user = await prisma.user.findFirst({
-      where: {
-        id: parseInt(user_id)
-      }
-    })
-    if (!user) {
-      throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
-    }
-    const waiting = await getOrderWithStateService(ORDER_STATE.WAITING, user.id)
-    const confirm = await getOrderWithStateService(ORDER_STATE.CONFIRM, user.id)
-    const shipping = await getOrderWithStateService(ORDER_STATE.SHIPPING, user.id)
-    const done = await getOrderWithStateService(ORDER_STATE.DONE, user.id)
-    const cancel = await getOrderWithStateService(ORDER_STATE.CANCEL, user.id)
-    return res.json(resultTemplate('SUCCESS', 'SUCCESS', { waiting, confirm, shipping, done, cancel }))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
 export const payosTransferHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
     console.log('payment handler')
@@ -435,61 +418,6 @@ export const payosTransferHandler = async (req: Request, res: Response, next: Ne
 
     return res.json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error) {
-    next(error)
-  }
-}
-
-export const getOrderOfUserWithState = async (req: Request, res: Response, next: NextFunction) => {
-  const { state, page, limit } = req.query as IGetOrderOfUserWithState
-  const user = req.user
-  if (!user) {
-    throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
-  }
-  try {
-    const orders = await prisma.order.findMany({
-      where: {
-        state: state,
-        recipient_information: {
-          user_id: user.id
-        }
-      },
-      skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '6') : undefined,
-      take: limit ? parseInt(limit) : 6,
-      orderBy: {
-        created_at: 'desc'
-      },
-      include: {
-        recipient_information: true,
-        shipping_method: true,
-        order_detail: {
-          take: 1,
-          select: {
-            quantity: true,
-            price: true,
-            variant: {
-              select: {
-                size: true,
-                product: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                },
-                color: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                }
-              }
-            }
-          }
-        },
-        payment_method: true
-      }
-    })
-    return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
-  } catch (error: any) {
     next(error)
   }
 }
