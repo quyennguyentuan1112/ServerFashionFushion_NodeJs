@@ -16,11 +16,8 @@ import {
   createOrderSchema,
   getOrderAdminSchema,
   getOrderDetailSchema,
-  getOrderOfUserFromAdminSchema,
   getOrderOfUserSchema,
-  getOrderOfUserWithStateSchema,
   orderDetailOfUserNotYetReviewSchema,
-  payosHandlePaymentSchema,
   updateOrderStateSchema
 } from '@/schema/order.schema'
 
