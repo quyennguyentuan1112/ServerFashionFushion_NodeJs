@@ -33,14 +33,14 @@ export type IGetOrderDetail = Static<typeof getOrderDetailSchema>
 
 export const updateOrderStateSchema = Type.Object({
   order_id: numberSchema,
-  new_state: Type.String()
+  state: Type.String()
 })
 export type IUpdateOrderState = Static<typeof updateOrderStateSchema>
 
-export const getOrderOfUserFromAdminSchema = Type.Object({
-  user_id: numberSchema
+export const userCancelOrderSchema = Type.Object({
+  order_id: numberSchema
 })
-export type IGetOrderOfUserFromAdmin = Static<typeof getOrderOfUserFromAdminSchema>
+export type IUserCancelOrder = Static<typeof userCancelOrderSchema>
 
 export const payosHandlePaymentSchema = Type.Object({
   code: Type.String(),
@@ -68,12 +68,20 @@ export const payosHandlePaymentSchema = Type.Object({
 })
 export type IPayosHandlePayment = Static<typeof payosHandlePaymentSchema>
 
-export const getOrderOfUserWithStateSchema = Type.Object({
-  state: Type.String(),
+export const getOrderOfUserSchema = Type.Object({
+  state: Type.Optional(Type.String()),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
-export type IGetOrderOfUserWithState = Static<typeof getOrderOfUserWithStateSchema>
+export type IGetOrderOfUser = Static<typeof getOrderOfUserSchema>
+
+export const getOrderAdminSchema = Type.Object({
+  state: Type.Optional(Type.String()),
+  page: Type.Optional(numberSchema),
+  limit: Type.Optional(numberSchema),
+  user_id: Type.Optional(numberSchema)
+})
+export type IGetOrderAdmin = Static<typeof getOrderAdminSchema>
 
 export const orderDetailOfUserNotYetReviewSchema = Type.Object({
   limit: Type.Optional(numberSchema),
