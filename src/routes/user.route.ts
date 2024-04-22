@@ -21,7 +21,6 @@ import {
   createUser,
   getAllUser,
   getOtpForgotPassword,
-  getOtpResetPassword,
   getRecipientOfUser,
   getUserDetail,
   getUserInformation,
@@ -74,7 +73,6 @@ const UserRoute = (app: Express) => {
   router.get('/infor', getUserInformation)
   router.patch('/infor', validate({ schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
   router.patch('/image', uploadImage('user', 1).array('image'), updateUserImage)
-  router.get('/otp-reset-password', getOtpResetPassword)
   router.patch('/reset-password', validate({ schema: resetPasswordSchema, part: 'body' }), resetPassword)
   router.get('/recipient', getRecipientOfUser)
   router.post(
