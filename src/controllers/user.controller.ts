@@ -22,8 +22,8 @@ import { session } from '@/neo4j/configDbNeo4j'
 import dayjs from 'dayjs'
 import { IGetUserDetail } from '@/schema/user.schema'
 import { deleteImage } from '@/services/s3.service'
-import { resetPwdUserService, sendMail } from '@/services/mail.service'
 import { getUserInfoGoogle } from '@/services/google.service'
+import { resetPwdUserOtpService, resetPwdUserSuccessService } from '@/services/mail.service'
 
 export const getAllUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -345,30 +345,6 @@ export const updateUserImage = async (req: Request, res: Response, next: NextFun
   }
 }
 
-export const getOtpResetPassword = async (req: Request, res: Response, next: NextFunction) => {
-  const user = req.user
-  try {
-    if (!user) {
-      throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
-    }
-    const otpCode = Math.floor(1000 + Math.random() * 9000).toString()
-    const otpExpireAt = dayjs().add(20, 'minute').toDate()
-    const userInfor = await prisma.user.update({
-      where: {
-        id: user.id
-      },
-      data: {
-        otp_code: otpCode,
-        otp_expired_at: otpExpireAt
-      }
-    })
-    resetPwdUserService(userInfor.email, otpCode, userInfor.name)
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
 export const getOtpForgotPassword = async (req: Request, res: Response, next: NextFunction) => {
   const { email } = req.body as IGetOtpForgotPassword
   try {
@@ -391,7 +367,7 @@ export const getOtpForgotPassword = async (req: Request, res: Response, next: Ne
         otp_expired_at: otpExpireAt
       }
     })
-    resetPwdUserService(userInfor.email, otpCode, userInfor.name)
+    resetPwdUserOtpService(userInfor.email, otpCode, userInfor.name)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
@@ -400,21 +376,10 @@ export const getOtpForgotPassword = async (req: Request, res: Response, next: Ne
 
 export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
-  const { otp_code, newPassword } = req.body as IResetPassword
+  const { newPassword } = req.body as IResetPassword
   try {
     if (!user) {
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
-    }
-    const userInfor = await prisma.user.findFirst({
-      where: {
-        id: user.id
-      }
-    })
-    if (otp_code != userInfor?.otp_code) {
-      throw new AppError('BAD_REQUEST', 'INVALID_OTP_CODE')
-    }
-    if (dayjs().isAfter(dayjs(userInfor.otp_expired_at))) {
-      throw new AppError('BAD_REQUEST', 'OTP_CODE_EXPIRED')
     }
     const hashedPw = await hash(newPassword, 12)
     const newUserInfor = await prisma.user.update({
@@ -428,6 +393,7 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
         password_change_at: new Date()
       }
     })
+    resetPwdUserSuccessService(newUserInfor.email, newUserInfor.name, newUserInfor.password_change_at)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newUserInfor))
   } catch (error: any) {
     next(error)
@@ -475,17 +441,19 @@ export const resetPasswordForgot = async (req: Request, res: Response, next: Nex
       throw new AppError('BAD_REQUEST', 'OTP_CODE_EXPIRED')
     }
     const hashedPw = await hash(newPassword, 12)
-    await prisma.user.update({
+    const newUserInfor = await prisma.user.update({
       where: {
         id: userInfor.id
       },
       data: {
+        
         password: hashedPw,
         otp_code: null,
         otp_expired_at: null,
         password_change_at: new Date()
       }
     })
+    resetPwdUserSuccessService(newUserInfor.email, newUserInfor.name, newUserInfor.password_change_at)
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
