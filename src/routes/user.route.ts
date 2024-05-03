@@ -5,24 +5,34 @@ import { uploadImage } from './../services/s3.service'
 import {
   createRecipientInformationSchema,
   createUserSchema,
+  getOtpForgotPasswordSchema,
   getUserDetailSchema,
   removeRecipientInformationSchema,
+  resetPasswordForgotSchema,
+  resetPasswordSchema,
+  signInWithGoogleSchema,
   updateRecipientInformationSchema,
   updateUserInformationSchema,
-  userLoginSchema
+  userLoginSchema,
+  verifyOtpCodeSchema
 } from '@/schema/user.schema'
 import {
   createRecipientInformation,
   createUser,
   getAllUser,
+  getOtpForgotPassword,
   getRecipientOfUser,
   getUserDetail,
   getUserInformation,
   removeRecipientInformation,
+  resetPassword,
+  resetPasswordForgot,
+  signInWithGoogle,
   updateRecipientInformation,
   updateUserImage,
   updateUserInformation,
-  userLogin
+  userLogin,
+  verifyOtpCode
 } from '@/controllers/user.controller'
 import {
   addToCart,
@@ -54,11 +64,16 @@ const UserRoute = (app: Express) => {
   router.post('/create', validate({ schema: createUserSchema, part: 'body' }), createUser)
   router.post('/login', validate({ schema: userLoginSchema, part: 'body' }), userLogin)
   router.get('/detail', validate({ schema: getUserDetailSchema, part: 'query' }), getUserDetail)
+  router.post('/forgot-pwd', validate({ schema: getOtpForgotPasswordSchema, part: 'body' }), getOtpForgotPassword)
+  router.post('/verify-otp', validate({ schema: verifyOtpCodeSchema, part: 'body' }), verifyOtpCode)
+  router.patch('/reset-pwd-forgot', validate({ schema: resetPasswordForgotSchema, part: 'body' }), resetPasswordForgot)
+  router.post('/login/google', validate({ part: 'body', schema: signInWithGoogleSchema }), signInWithGoogle)
 
   router.use(validateUser)
   router.get('/infor', getUserInformation)
-  router.patch('/infor', validate({schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
+  router.patch('/infor', validate({ schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
   router.patch('/image', uploadImage('user', 1).array('image'), updateUserImage)
+  router.patch('/reset-password', validate({ schema: resetPasswordSchema, part: 'body' }), resetPassword)
   router.get('/recipient', getRecipientOfUser)
   router.post(
     '/recipient',

@@ -54,7 +54,13 @@ export const MESSAGE = {
   INVALID_VOUCHER_TYPE: 'Invalid voucher type',
   ORDER_ALREADY_PAID: 'Order already paid',
   STAFF_NOT_FOUND: 'Staff not found',
-  REVIEW_NOT_FOUND: 'Review not found'
+  REVIEW_NOT_FOUND: 'Review not found',
+  INVALID_OTP_CODE: 'Invalid otp code',
+  OTP_CODE_EXPIRED: 'Otp code expired',
+  GOOGLE_TOKEN_REQUIRED: 'Google token required',
+  GOOGLE_TOKEN_INVALID: 'Google token invalid',
+  PRODUCT_HAS_ORDER: 'Product has order',
+  ORDER_CAN_NOT_CANCEL: 'Order can not cancel'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

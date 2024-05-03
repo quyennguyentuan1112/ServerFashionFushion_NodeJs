@@ -55,6 +55,36 @@ export type IGetUserDetail = Static<typeof getUserDetailSchema>
 
 export const updateUserInformationSchema = Type.Object({
   name: nameSchema,
-  phone_number: phoneNumberSchema
+  phone_number: phoneNumberSchema,
+  sex: Type.String(),
+  date_of_birth: Type.String()
 })
 export type IUpdateUserInformation = Static<typeof updateUserInformationSchema>
+
+export const getOtpForgotPasswordSchema = Type.Object({
+  email: emailSchema
+})
+export type IGetOtpForgotPassword = Static<typeof getOtpForgotPasswordSchema>
+
+export const resetPasswordSchema = Type.Object({
+  newPassword: passwordSchema
+})
+export type IResetPassword = Static<typeof resetPasswordSchema>
+
+export const resetPasswordForgotSchema = Type.Object({
+  email: emailSchema,
+  newPassword: passwordSchema,
+  otp_code: Type.String()
+})
+export type IResetPasswordForgot = Static<typeof resetPasswordForgotSchema>
+
+export const verifyOtpCodeSchema = Type.Object({
+  email: emailSchema,
+  otp_code: Type.String()
+})
+export type IVerifyOtpCode = Static<typeof verifyOtpCodeSchema>
+
+export const signInWithGoogleSchema = Type.Object({
+  googleToken: Type.String()
+})
+export type ISignInWithGoogle = Static<typeof signInWithGoogleSchema>

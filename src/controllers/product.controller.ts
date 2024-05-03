@@ -84,6 +84,9 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
   const id = parseInt(req.query.id as string)
   try {
     const product = await prisma.product.findFirst({
+      include: {
+        product_image: true
+      },
       where: {
         id
       }
@@ -91,11 +94,29 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
     if (!product) {
       throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
     }
-
+    const productHasOrder = await prisma.order_detail.findFirst({
+      where: {
+        variant: {
+          product_id: id
+        }
+      }
+    })
+    if (productHasOrder) {
+      throw new AppError('BAD_REQUEST', 'PRODUCT_HAS_ORDER')
+    }
+    console.log(productHasOrder)
     await prisma.variant.deleteMany({
       where: {
         product_id: id
       }
+    })
+    await prisma.product_image.deleteMany({
+      where: {
+        product_id: id
+      }
+    })
+    product.product_image.map(async (item) => {
+      await deleteImage(item.image)
     })
 
     await prisma.product.delete({
@@ -343,7 +364,7 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
 }
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
-  const { page, limit, search, category_id, rating, sort_by } = req.query as IGetProduct
+  const { page, limit, search, category_id, rating, sort_by, maxPrice, minPrice, product_id } = req.query as IGetProduct
   try {
     const products = await getProductService({
       category_id: category_id ? parseInt(category_id) : undefined,
@@ -351,7 +372,10 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
       page: page ? parseInt(page) : 1,
       rating: rating ? parseInt(rating) : undefined,
       search: search,
-      sort_by: sort_by
+      sort_by: sort_by,
+      product_id: product_id ? parseInt(product_id) : undefined,
+      minPrice: minPrice ? parseInt(minPrice) : undefined,
+      maxPrice: maxPrice ? parseInt(maxPrice) : undefined
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
@@ -585,7 +609,7 @@ export const getAllProduct = async (req: Request, res: Response, next: NextFunct
   try {
     const products = await prisma.product.findMany({
       skip: page ? (parseInt(page) - 1) * parseInt(limit ? limit : '10') : undefined,
-      take: limit ? parseInt(limit) : 10
+      take: limit ? parseInt(limit) : undefined
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {

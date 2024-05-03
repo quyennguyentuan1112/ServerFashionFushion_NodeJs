@@ -1,135 +1,163 @@
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
 
-export const getOrderWithStateService = async (state: string, user_id: number) => {
-  try {
-    let result = await prisma.order.findMany({
-      where: {
-        recipient_information: {
-          user_id: user_id
-        },
-        state: state
+interface IGetOrderWithStateService {
+  state?: string
+  user_id?: number
+  page: number
+  limit: number
+}
+
+export const getOrderWithStateService = async ({ user_id, limit, page, state }: IGetOrderWithStateService) => {
+  return await prisma.order.findMany({
+    where: {
+      recipient_information: {
+        user_id: user_id
       },
-      orderBy: {
-        created_at: 'desc'
-      },
-      include: {
-        recipient_information: true,
-        shipping_method: true,
-        order_detail: {
-          take: 1,
-          select: {
-            quantity: true,
-            price: true,
-            variant: {
-              select: {
-                size: true,
-                product: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                },
-                color: {
-                  select: {
-                    id: true,
-                    name: true
+      state: state
+    },
+    skip: (page - 1) * limit,
+    take: limit,
+    orderBy: {
+      created_at: 'desc'
+    },
+    select: {
+      id: true,
+      amount: true,
+      created_at: true,
+      order_detail: {
+        select: {
+          quantity: true,
+          price: true,
+          variant: {
+            select: {
+              color: true,
+              size: true,
+              price_sale: true,
+              price_export: true,
+              product: {
+                select: {
+                  name: true,
+                  product_image: {
+                    select: {
+                      image: true,
+                      id: true
+                    }
                   }
                 }
               }
             }
           }
-        },
-        payment_method: true
+        }
       }
-    })
+    }
+  })
+}
 
-    let resultFinal = await Promise.all(
-      result.map(async (order) => {
-        if (order.order_detail.length == 1) {
-          let image = await prisma.product_image.findFirst({
+interface OrderItem {
+  variant_id: number
+  quantity: number
+  price: number
+}
+
+export const createOrderService = async (variant_order: OrderItem[]) => {
+  try {
+    const currentYear = dayjs().year()
+    const currentMonth = dayjs().month() + 1
+    await Promise.all(
+      variant_order.map(async (variant) => {
+        const checkProductAnalysis = await prisma.analyze_product_monthly.findFirst({
+          where: {
+            product: {
+              variants: {
+                some: {
+                  id: variant.variant_id
+                }
+              }
+            },
+            month: currentMonth,
+            year: currentYear
+          }
+        })
+        // records have not been created for this month
+        if (!checkProductAnalysis) {
+          const product = await prisma.product.findFirst({
             where: {
-              product_id: order.order_detail[0].variant.product.id,
-              color_id: order.order_detail[0].variant.color.id
+              variants: {
+                some: {
+                  id: variant.variant_id
+                }
+              }
             },
             select: {
-              image: true
+              id: true
             }
           })
-
-          return { ...order, image: image }
+          if (!product) {
+            return
+          }
+          await prisma.analyze_product_monthly.create({
+            data: {
+              year: currentYear,
+              month: currentMonth,
+              product_id: product.id,
+              quantity: variant.quantity
+            }
+          })
+        } else {
+          await prisma.analyze_product_monthly.update({
+            where: {
+              id: checkProductAnalysis.id
+            },
+            data: {
+              quantity: {
+                increment: variant.quantity
+              }
+            }
+          })
         }
-        return { ...order }
       })
     )
-
-    return resultFinal
   } catch (error: any) {
-    throw new Error('Error occurred while query order')
+    console.log(error)
   }
 }
 
-export const getAllOrderService = async (state: string) => {
+export const cancelOrderService = async (order_id: number, month: number, year: number) => {
   try {
-    let result = await prisma.order.findMany({
+    const variantArray = await prisma.order_detail.findMany({
       where: {
-        state: state
-      },
-      orderBy: {
-        created_at: 'desc'
-      },
-      include: {
-        recipient_information: true,
-        shipping_method: true,
-        order_detail: {
-          take: 1,
-          select: {
-            quantity: true,
-            price: true,
-            variant: {
-              select: {
-                size: true,
-                product: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                },
-                color: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                }
-              }
-            }
-          }
-        },
-        payment_method: true
+        order_id: order_id
       }
     })
-
-    let resultFinal = await Promise.all(
-      result.map(async (order) => {
-        if (order.order_detail.length == 1) {
-          let image = await prisma.product_image.findFirst({
-            where: {
-              product_id: order.order_detail[0].variant.product.id,
-              color_id: order.order_detail[0].variant.color.id
+    await Promise.all(
+      variantArray.map(async (variant) => {
+        const checkProductAnalysis = await prisma.analyze_product_monthly.findFirst({
+          where: {
+            product: {
+              variants: {
+                some: {
+                  id: variant.variant_id
+                }
+              }
             },
-            select: {
-              image: true
+            month: month,
+            year: year
+          }
+        })
+        await prisma.analyze_product_monthly.update({
+          where: {
+            id: checkProductAnalysis?.id
+          },
+          data: {
+            quantity: {
+              decrement: variant.quantity
             }
-          })
-
-          return { ...order, image: image }
-        }
-        return { ...order }
+          }
+        })
       })
     )
-
-    return resultFinal
   } catch (error: any) {
-    throw new Error('Error occurred while query order')
+    console.log(error)
   }
 }
