@@ -137,8 +137,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
 
     createOrderService(orderInfomation.variant_order)
     const paymentLink = await payos.createPaymentLink({
-      cancelUrl: 'https://e-commerce-project-42o.pages.dev/shop/2',
-      returnUrl: 'https://e-commerce-project-42o.pages.dev/shop/2',
+      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
       orderCode: newOrder.id,
       amount: newOrder.amount,
       description: `Thanh toán đơn hàng ${newOrder.id}`
