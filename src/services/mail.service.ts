@@ -24,20 +24,25 @@ export const resetPwdUserOtpService = (email: string, otp_code: string, name: st
 }
 
 export const sendMail = async (email: string, html: string, subject: string) => {
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.USER_MAIL,
-      pass: process.env.GEN_PASS
+  try {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL,
+        pass: process.env.PASSWORD
+      }
+    })
+    const mailOptions = {
+      from: 'FashionFushion suport<suport@gmail.com>',
+      to: email,
+      subject: subject,
+      html: html
     }
-  })
-  const mailOptions = {
-    from: 'FashionFushion suport<suport@gmail.com>',
-    to: email,
-    subject: subject,
-    html: html
+    await transporter.sendMail(mailOptions)
+    return
+  } catch (error: any) {
+    throw new Error(error)
   }
-  await transporter.sendMail(mailOptions)
 }
 
 export const resetPwdUserSuccessService = (email: string, name: string | null, passwordChangeDate: Date) => {
