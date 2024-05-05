@@ -182,7 +182,7 @@ export const getOrderAdmin = async (req: Request, res: Response, next: NextFunct
   try {
     const { state, page, limit, user_id } = req.query as IGetOrderAdmin
     const orders = await getOrderWithStateService({
-      state: state,
+      state: state  || undefined,
       page: page ? parseInt(page) : 1,
       limit: limit ? parseInt(limit) : 5
     })
