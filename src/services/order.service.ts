@@ -1,23 +1,28 @@
 import prisma from '@/libs/prisma'
 import dayjs from 'dayjs'
 
-interface IGetOrderWithStateService {
+interface IGetOrderWithStateServiceForUser {
   state?: string
   user_id?: number
-  page: number
-  limit: number
+  page?: number
+  limit?: number
 }
 
-export const getOrderWithStateService = async ({ user_id, limit, page, state }: IGetOrderWithStateService) => {
-  return await prisma.order.findMany({
+export const getOrderWithStateServiceForUser = async ({
+  user_id,
+  limit,
+  page,
+  state
+}: IGetOrderWithStateServiceForUser) => {
+  let result = await prisma.order.findMany({
     where: {
       recipient_information: {
         user_id: user_id
       },
       state: state
     },
-    skip: (page - 1) * limit,
-    take: limit,
+    skip: page ? (page - 1) * (limit ? limit : 10) : undefined,
+    take: limit || undefined,
     orderBy: {
       created_at: 'desc'
     },
@@ -37,21 +42,57 @@ export const getOrderWithStateService = async ({ user_id, limit, page, state }: 
               price_export: true,
               product: {
                 select: {
-                  name: true,
-                  product_image: {
-                    select: {
-                      image: true,
-                      id: true
-                    }
-                  }
+                  id: true,
+                  name: true
                 }
               }
             }
           }
-        }
+        },
+        take: 1
       }
     }
   })
+
+  let resultWithImage = await Promise.all(
+    result.map(async (order) => {
+      const image = await prisma.product_image.findFirst({
+        where: {
+          product_id: order.order_detail[0].variant.product.id,
+          color_id: order.order_detail[0].variant.color.id
+        },
+        select: {
+          image: true
+        }
+      })
+      return {
+        ...order,
+        image: image?.image || null
+      }
+    })
+  )
+  resultWithImage.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
+  return resultWithImage
+}
+
+interface IGetOrderWithStateServiceForAdmin {
+  state?: string
+  page?: number
+  limit?: number
+}
+
+export const getOrderWithStateServiceForAdmin = async ({ limit, page, state }: IGetOrderWithStateServiceForAdmin) => {
+  let result = await prisma.order.findMany({
+    where: {
+      state: state
+    },
+    skip: page ? (page - 1) * (limit ? limit : 10) : undefined,
+    take: limit || undefined,
+    orderBy: {
+      created_at: 'desc'
+    },
+  })
+  return result
 }
 
 interface OrderItem {
