@@ -78,7 +78,8 @@ export type IGetOrderOfUser = Static<typeof getOrderOfUserSchema>
 export const getOrderAdminSchema = Type.Object({
   state: Type.Optional(Type.String()),
   page: Type.Optional(numberSchema),
-  limit: Type.Optional(numberSchema)
+  limit: Type.Optional(numberSchema),
+  user_id: Type.Optional(Type.String())
 })
 export type IGetOrderAdmin = Static<typeof getOrderAdminSchema>
 

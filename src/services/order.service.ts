@@ -79,12 +79,16 @@ interface IGetOrderWithStateServiceForAdmin {
   state?: string
   page?: number
   limit?: number
+  user_id?: number
 }
 
-export const getOrderWithStateServiceForAdmin = async ({ limit, page, state }: IGetOrderWithStateServiceForAdmin) => {
+export const getOrderWithStateServiceForAdmin = async ({ limit, page, state, user_id }: IGetOrderWithStateServiceForAdmin) => {
   let result = await prisma.order.findMany({
     where: {
-      state: state
+      state: state,
+      recipient_information: {
+        user_id: user_id
+      }
     },
     skip: page ? (page - 1) * (limit ? limit : 10) : undefined,
     take: limit || undefined,
