@@ -12,7 +12,7 @@ import {
   IUpdateOrderState
 } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { getOrderWithStateService, createOrderService, cancelOrderService } from '@/services/order.service'
+import { getOrderWithStateServiceForUser, createOrderService, cancelOrderService, getOrderWithStateServiceForAdmin } from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
 import { payos } from '@/libs/payos'
 
@@ -166,7 +166,7 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
     const { state, page, limit } = req.query as IGetOrderOfUser
-    const orders = await getOrderWithStateService({
+    const orders = await getOrderWithStateServiceForUser({
       state,
       user_id: user.id,
       page: page ? parseInt(page) : 1,
@@ -181,10 +181,10 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
 export const getOrderAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { state, page, limit, user_id } = req.query as IGetOrderAdmin
-    const orders = await getOrderWithStateService({
-      state: state  || undefined,
-      page: page ? parseInt(page) : 1,
-      limit: limit ? parseInt(limit) : 5
+    const orders = await getOrderWithStateServiceForAdmin({
+      state: state,
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined
     })
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
   } catch (error: any) {
