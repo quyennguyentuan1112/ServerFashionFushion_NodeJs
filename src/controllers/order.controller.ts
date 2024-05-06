@@ -12,7 +12,12 @@ import {
   IUpdateOrderState
 } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { getOrderWithStateServiceForUser, createOrderService, cancelOrderService, getOrderWithStateServiceForAdmin } from '@/services/order.service'
+import {
+  getOrderWithStateServiceForUser,
+  createOrderService,
+  cancelOrderService,
+  getOrderWithStateServiceForAdmin
+} from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
 import { payos } from '@/libs/payos'
 
@@ -180,11 +185,12 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
 
 export const getOrderAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { state, page, limit } = req.query as IGetOrderAdmin
+    const { state, page, limit, user_id } = req.query as IGetOrderAdmin
     const orders = await getOrderWithStateServiceForAdmin({
       state: state,
       page: page ? parseInt(page) : undefined,
-      limit: limit ? parseInt(limit) : undefined
+      limit: limit ? parseInt(limit) : undefined,
+      user_id: user_id ? parseInt(user_id) : undefined
     })
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
   } catch (error: any) {
