@@ -180,7 +180,7 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
 
 export const getOrderAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { state, page, limit, user_id } = req.query as IGetOrderAdmin
+    const { state, page, limit } = req.query as IGetOrderAdmin
     const orders = await getOrderWithStateServiceForAdmin({
       state: state,
       page: page ? parseInt(page) : undefined,
