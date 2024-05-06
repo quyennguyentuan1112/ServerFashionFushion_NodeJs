@@ -12,7 +12,12 @@ import {
   IUpdateOrderState
 } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
-import { getOrderWithStateService, createOrderService, cancelOrderService } from '@/services/order.service'
+import {
+  getOrderWithStateServiceForUser,
+  createOrderService,
+  cancelOrderService,
+  getOrderWithStateServiceForAdmin
+} from '@/services/order.service'
 import { session } from '@/neo4j/configDbNeo4j'
 import { payos } from '@/libs/payos'
 
@@ -137,8 +142,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
 
     createOrderService(orderInfomation.variant_order)
     const paymentLink = await payos.createPaymentLink({
-      cancelUrl: 'https://ddf0-2402-800-6311-f3eb-99b7-e2bc-df6-30c3.ngrok-free.app/checkout',
-      returnUrl: 'https://ddf0-2402-800-6311-f3eb-99b7-e2bc-df6-30c3.ngrok-free.app/checkout',
+      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
       orderCode: newOrder.id,
       amount: newOrder.amount,
       description: `Thanh toán đơn hàng ${newOrder.id}`
@@ -166,7 +171,7 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
     const { state, page, limit } = req.query as IGetOrderOfUser
-    const orders = await getOrderWithStateService({
+    const orders = await getOrderWithStateServiceForUser({
       state,
       user_id: user.id,
       page: page ? parseInt(page) : 1,
@@ -181,10 +186,11 @@ export const getOrderOfUser = async (req: Request, res: Response, next: NextFunc
 export const getOrderAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { state, page, limit, user_id } = req.query as IGetOrderAdmin
-    const orders = await getOrderWithStateService({
+    const orders = await getOrderWithStateServiceForAdmin({
       state: state,
-      page: page ? parseInt(page) : 1,
-      limit: limit ? parseInt(limit) : 5
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
+      user_id: user_id ? parseInt(user_id) : undefined
     })
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', orders))
   } catch (error: any) {

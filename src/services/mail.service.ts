@@ -28,8 +28,8 @@ export const sendMail = async (email: string, html: string, subject: string) => 
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: process.env.EMAIL,
-        pass: process.env.PASSWORD
+        user: process.env.USER_MAIL,
+        pass: process.env.GEN_PASS
       }
     })
     const mailOptions = {
