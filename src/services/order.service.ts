@@ -43,7 +43,8 @@ export const getOrderWithStateServiceForUser = async ({
               product: {
                 select: {
                   id: true,
-                  name: true
+                  name: true,
+                  product_image: true
                 }
               }
             }
@@ -53,26 +54,15 @@ export const getOrderWithStateServiceForUser = async ({
       }
     }
   })
-
-  let resultWithImage = await Promise.all(
-    result.map(async (order) => {
-      const image = await prisma.product_image.findFirst({
-        where: {
-          product_id: order.order_detail[0].variant.product.id,
-          color_id: order.order_detail[0].variant.color.id
-        },
-        select: {
-          image: true
-        }
-      })
-      return {
-        ...order,
-        image: image?.image || null
-      }
+  result.map((order, i) => {
+    const orderDetail = order.order_detail
+    orderDetail.map((detail, j) => {
+      result[i].order_detail[j].variant.product.product_image = [
+        detail.variant.product.product_image.filter((image) => image.color_id === detail.variant.color.id)[0]
+      ]
     })
-  )
-  resultWithImage.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
-  return resultWithImage
+  })
+  return result
 }
 
 interface IGetOrderWithStateServiceForAdmin {
@@ -82,7 +72,12 @@ interface IGetOrderWithStateServiceForAdmin {
   user_id?: number
 }
 
-export const getOrderWithStateServiceForAdmin = async ({ limit, page, state, user_id }: IGetOrderWithStateServiceForAdmin) => {
+export const getOrderWithStateServiceForAdmin = async ({
+  limit,
+  page,
+  state,
+  user_id
+}: IGetOrderWithStateServiceForAdmin) => {
   let result = await prisma.order.findMany({
     where: {
       state: state,
@@ -94,7 +89,7 @@ export const getOrderWithStateServiceForAdmin = async ({ limit, page, state, use
     take: limit || undefined,
     orderBy: {
       created_at: 'desc'
-    },
+    }
   })
   return result
 }
