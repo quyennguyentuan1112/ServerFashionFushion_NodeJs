@@ -3,10 +3,17 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import { ICreateReview, IDeleteReview, IGetReviewsByProduct, IGetReviewsByUser } from '@/schema/review.schema'
+import {
+  ICreateReview,
+  IDeleteReview,
+  IGetReviewForAdmin,
+  IGetReviewForUser,
+} from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
+import { IGetProduct } from '@/schema/product.schema'
+import { where } from '@tensorflow/tfjs'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -142,110 +149,51 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
   }
 }
 
-export const getAllReview = async (req: Request, res: Response, next: NextFunction) => {
+export const getReviewForAdmin = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id, user_id, limit, page } = req.query as IGetReviewForAdmin
   try {
-    const reviews = await prisma.review.findMany()
+    const reviews = await prisma.review.findMany({
+      where: {
+        order_detail: {
+          variant: {
+            product: {
+              id: product_id ? parseInt(product_id) : undefined
+            }
+          }
+        },
+        user_id: user_id ? parseInt(user_id) : undefined
+      },
+      take: limit ? parseInt(limit) : undefined,
+      skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
+    })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
   } catch (error: any) {
     next(error)
   }
 }
 
-export const getReviewByProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id } = req.query as IGetReviewsByProduct
+export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id, limit, page } = req.query as IGetReviewForUser
+  const user = req?.user
   try {
-    const product = await prisma.product.findFirst({
-      where: {
-        id: parseInt(product_id)
-      }
-    })
-    if (!product) {
-      throw new AppError('BAD_REQUEST', 'PRODUCT_NOT_EXISTED')
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const reviews = await prisma.review.findMany({
       where: {
         order_detail: {
           variant: {
-            product_id: product.id
-          }
-        }
-      },
-      orderBy: {
-        created_at: 'desc'
-      },
-      include: {
-        order_detail: {
-          select: {
-            variant: {
-              select: {
-                color: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                },
-                size: true
-              }
+            product: {
+              id: product_id ? parseInt(product_id) : undefined
             }
           }
         },
-        user: {
-          select: {
-            email: true,
-            id: true,
-            name: true,
-            phone_number: true,
-            image: true
-          }
-        }
-      }
-    })
-
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { product, reviews }))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const getReviewByUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { user_id } = req.query as IGetReviewsByUser
-  try {
-    const user = await prisma.user.findFirst({
-      where: {
-        id: parseInt(user_id)
-      }
-    })
-    if (!user) throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
-    const reviews = await prisma.review.findMany({
-      where: {
         user_id: user.id
       },
-      include: {
-        order_detail: {
-          select: {
-            variant: {
-              select: {
-                color: {
-                  select: {
-                    id: true,
-                    name: true
-                  }
-                },
-                size: true,
-                product: {
-                  select: {
-                    id: true,
-                    name: true,
-                    avg_rating: true
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+      take: limit ? parseInt(limit) : undefined,
+      skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
     })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { user, reviews }))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
   } catch (error: any) {
     next(error)
   }
