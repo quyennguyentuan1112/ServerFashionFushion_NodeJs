@@ -29,7 +29,6 @@ export const getReviewForAdminSchema = Type.Object({
 export type IGetReviewForAdmin = Static<typeof getReviewForAdminSchema>
 
 export const getReviewForUserSchema = Type.Object({
-  product_id: Type.Optional(numberSchema),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
