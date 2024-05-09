@@ -3,12 +3,7 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import {
-  ICreateReview,
-  IDeleteReview,
-  IGetReviewForAdmin,
-  IGetReviewForUser,
-} from '@/schema/review.schema'
+import { ICreateReview, IDeleteReview, IGetReviewForAdmin, IGetReviewForUser } from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
@@ -173,7 +168,7 @@ export const getReviewForAdmin = async (req: Request, res: Response, next: NextF
 }
 
 export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id, limit, page } = req.query as IGetReviewForUser
+  const { limit, page } = req.query as IGetReviewForUser
   const user = req?.user
   try {
     if (!user) {
@@ -181,13 +176,6 @@ export const getReviewForUser = async (req: Request, res: Response, next: NextFu
     }
     const reviews = await prisma.review.findMany({
       where: {
-        order_detail: {
-          variant: {
-            product: {
-              id: product_id ? parseInt(product_id) : undefined
-            }
-          }
-        },
         user_id: user.id
       },
       take: limit ? parseInt(limit) : undefined,
