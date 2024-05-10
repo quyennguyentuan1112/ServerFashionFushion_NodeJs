@@ -13,7 +13,6 @@ const router = express.Router()
 const CategoryRoute = (app: Express) => {
   router.get('/', validate({ schema: getCategorySchema, part: 'query' }), categoryController.getCategory)
   router.get('/leaf', categoryController.getCategories)
-  router.get('/root', categoryController.getRootCategory)
   router.post(
     '/',
     uploadImage('category').single('image'),

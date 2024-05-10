@@ -3,7 +3,6 @@ import {
   ICreateProduct,
   ICreateVariant,
   IGetProduct,
-  ISearchProductByName,
   IGetProductDetail,
   IUpdateProduct,
   IGetVariant,
@@ -19,7 +18,6 @@ import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
 import {
   deleteFilesImageService,
-  getNewProductService,
   getProductService,
   searchByImageBase64,
   uploadFilesImageService
@@ -438,39 +436,6 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
         }
       })
     )
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
-  const { search_string } = req.body as ISearchProductByName
-  try {
-    const variant = await prisma.variant.findMany({
-      where: {
-        product: {
-          name: {
-            contains: search_string,
-            mode: 'insensitive'
-          }
-        }
-      },
-      distinct: ['color_id', 'product_id'],
-      include: {
-        color: true,
-        product: {
-          select: {
-            id: true,
-            name: true,
-            avg_rating: true,
-            product_image: {
-              select: { id: true, image: true }
-            }
-          }
-        }
-      }
-    })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
   } catch (error: any) {
     next(error)
