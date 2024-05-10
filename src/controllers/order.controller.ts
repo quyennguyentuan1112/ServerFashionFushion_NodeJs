@@ -239,12 +239,7 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
                   select: {
                     id: true,
                     name: true,
-                    product_image: {
-                      select: {
-                        image: true
-                      },
-                      take: 1
-                    }
+                    product_image: true
                   }
                 },
                 id: true,
@@ -255,9 +250,17 @@ export const getOrderDetail = async (req: Request, res: Response, next: NextFunc
         }
       }
     })
+
     if (!result) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
     }
+    result.order_detail.map((detail, i) => {
+      if (result) {
+        result.order_detail[i].variant.product.product_image = [
+          detail.variant.product.product_image.filter((image) => image.color_id === detail.variant.color.id)[0]
+        ]
+      }
+    })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
     next(error)
@@ -402,7 +405,7 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
     if (!user) {
       throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
     }
-    const orderDetail = await prisma.order_detail.findMany({
+    const result = await prisma.order_detail.findMany({
       where: {
         order: {
           recipient_information: {
@@ -433,6 +436,7 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
             product: {
               select: {
                 id: true,
+                product_image: true,
                 name: true
               }
             },
@@ -442,20 +446,11 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
       }
     })
 
-    let result = await Promise.all(
-      orderDetail.map(async (order_detail) => {
-        let image = await prisma.product_image.findFirst({
-          where: {
-            product_id: order_detail.variant.product.id,
-            color_id: order_detail.variant.color.id
-          },
-          select: {
-            image: true
-          }
-        })
-        return { ...order_detail, image: image }
-      })
-    )
+    result.map((detail, i) => {
+      result[i].variant.product.product_image = [
+        detail.variant.product.product_image.filter((image) => image.color_id === detail.variant.color.id)[0]
+      ]
+    })
 
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {

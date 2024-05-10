@@ -20,16 +20,16 @@ export const deleteReviewSchema = Type.Object({
 })
 export type IDeleteReview = Static<typeof deleteReviewSchema>
 
-export const getReviewForAdminSchema = Type.Object({
+export const getReviewSchema = Type.Object({
   product_id: Type.Optional(numberSchema),
   user_id: Type.Optional(numberSchema),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
-export type IGetReviewForAdmin = Static<typeof getReviewForAdminSchema>
+export type IGetReview = Static<typeof getReviewSchema>
 
-export const getReviewForUserSchema = Type.Object({
+export const getReviewOfUserSchema = Type.Object({
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })
-export type IGetReviewForUser = Static<typeof getReviewForUserSchema>
+export type IGetReviewOfUser = Static<typeof getReviewOfUserSchema>

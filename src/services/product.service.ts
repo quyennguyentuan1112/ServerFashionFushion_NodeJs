@@ -4,65 +4,26 @@ import prisma from '@/libs/prisma'
 import axios, { AxiosError } from 'axios'
 
 export const uploadFilesImageService = async (imagesId: string[], locations: string[]) => {
-  try {
-    const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/upload/`, {
-      images_id: imagesId,
-      locations: locations
-    })
-    console.log(response.data)
-    return response
-  } catch (error: any) {
-    if (axios.isAxiosError(error)) {
-      const axiosError = error as AxiosError
-      if (axiosError.response) {
-        console.error('Request failed with response:', axiosError.response.data)
-        // Handle error response from server
-      } else {
-        console.error('Request failed with error:', axiosError.message)
-        // Handle other types of errors (network error, etc.)
-      }
-    } else {
-      console.error('Request failed with unknown error:', error)
-      // Handle unknown errors
-    }
-  }
+  const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/upload/`, {
+    images_id: imagesId,
+    locations: locations
+  })
+  return response
 }
 
 export const deleteFilesImageService = async (image_id: string) => {
-  try {
-    const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/delete/`, {
-      id: image_id
-    })
-    console.log(response.data)
-    return response
-  } catch (error: any) {
-    if (axios.isAxiosError(error)) {
-      const axiosError = error as AxiosError
-      if (axiosError.response) {
-        console.error('Request failed with response:', axiosError.response.data)
-        // Handle error response from server
-      } else {
-        console.error('Request failed with error:', axiosError.message)
-        // Handle other types of errors (network error, etc.)
-      }
-    } else {
-      console.error('Request failed with unknown error:', error)
-      // Handle unknown errors
-    }
-  }
+  const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/delete/`, {
+    id: image_id
+  })
+  return response
 }
 
 export const searchByImageBase64 = async (base64Image: string) => {
-  try {
-    const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/search_base64/`, {
-      image_base64: base64Image
-    })
-    const images_id = response.data.similar_images_id
-    console.log('images_id', images_id)
-    return images_id
-  } catch (error) {
-    throw new AppError('BAD_REQUEST', 'FAILED')
-  }
+  const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/search_base64/`, {
+    image_base64: base64Image
+  })
+  const images_id = response.data.similar_images_id
+  return images_id
 }
 
 export const getNewProductService = async (limit: number, root_category_id: number | undefined, page: number) => {
@@ -114,9 +75,11 @@ interface IGetProductService {
   rating?: number
   page: number
   limit: number
+  voucher_id?: number
   sort_by?: string
-  minPrice?: number
-  maxPrice?: number
+  image?: string
+  min_price?: number
+  max_price?: number
 }
 
 export const getProductService = async ({
@@ -124,12 +87,22 @@ export const getProductService = async ({
   limit,
   page,
   product_id,
+  voucher_id,
   rating,
   sort_by,
   search,
-  minPrice,
-  maxPrice
+  image,
+  min_price,
+  max_price
 }: IGetProductService) => {
+  const product_images_id: number[] = []
+  if (image) {
+    console.log(image)
+    const images_id: string[] = await searchByImageBase64(image)
+    console.log('images_id', images_id)
+    images_id.map((str) => product_images_id.push(parseInt(str)))
+    console.log('product_images_id', product_images_id)
+  }
   const handleSortBy = async (orderBy?: any) => {
     const variants = await prisma.variant.findMany({
       include: {
@@ -155,16 +128,40 @@ export const getProductService = async ({
             { category: { parent_category_id: category_id } },
             { category: { parent_category: { parent_category_id: category_id } } }
           ],
+          // product_image: {
+          //   some: {
+          //     id: {
+          //       in: product_images_id
+          //     }
+          //   }
+          // },
           id: product_id,
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
         },
+        OR: voucher_id
+          ? [
+              { product: { product_apply_voucher: { some: { voucher_id } } } },
+              {
+                product: {
+                  category: {
+                    category_apply_voucher: {
+                      some: {
+                        voucher_id
+                      }
+                    }
+                  }
+                }
+              },
+              { variant_apply_voucher: { some: { voucher_id } } }
+            ]
+          : undefined,
         AND: [
           {
-            price_sale: minPrice ? { gte: minPrice } : undefined
+            price_sale: min_price ? { gte: min_price } : undefined
           },
           {
-            price_sale: maxPrice ? { lte: maxPrice } : undefined
+            price_sale: max_price ? { lte: max_price } : undefined
           }
         ]
       },
