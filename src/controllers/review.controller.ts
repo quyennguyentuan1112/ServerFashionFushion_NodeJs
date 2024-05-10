@@ -25,7 +25,6 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     if (!user) {
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
-    console.log('location image:', files[0].location)
 
     const orderDetail = await prisma.order_detail.findFirst({
       where: {
@@ -144,8 +143,6 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
       }
     })
     if (product) {
-      console.log('product_id', product.id)
-
       await updateAvgRating(product.id)
     }
 
