@@ -119,12 +119,6 @@ export const getProductSchema = Type.Object({
 })
 export type IGetProduct = Static<typeof getProductSchema>
 
-export const searchProductByNameSchema = Type.Object({
-  search_string: nameSchema
-})
-
-export type ISearchProductByName = Static<typeof searchProductByNameSchema>
-
 export const getProductDetailSchema = Type.Object({
   product_id: nameSchema,
   star: Type.Optional(numberSchema)

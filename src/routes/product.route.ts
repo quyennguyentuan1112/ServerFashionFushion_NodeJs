@@ -6,7 +6,6 @@ import {
   createProductSchema,
   createVariantSchema,
   getProductSchema,
-  searchProductByNameSchema,
   updateProductSchema,
   getProductDetailSchema,
   deleteProductSchema,
@@ -28,7 +27,6 @@ import {
   getProducts,
   getVariant,
   searchByImage,
-  searchProductByName,
   updateProduct,
   updateVariant
 } from '@/controllers/product.controller'
@@ -59,7 +57,6 @@ const ProductRoute = (app: Express) => {
   router.post('/search-by-image', upload.single('image'), searchByImage)
 
   router.post('/filter', validate({ schema: getProductSchema, part: 'body' }), getProducts)
-  router.post('/name', validate({ schema: searchProductByNameSchema, part: 'body' }), searchProductByName)
   router.get('/detail', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailData)
   router.get('/review', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailReview)
   router.get('/color', getColor)

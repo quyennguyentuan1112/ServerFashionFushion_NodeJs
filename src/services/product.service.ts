@@ -26,48 +26,6 @@ export const searchByImageBase64 = async (base64Image: string) => {
   return images_id
 }
 
-export const getNewProductService = async (limit: number, root_category_id: number | undefined, page: number) => {
-  const products = await prisma.product.findMany({
-    take: limit || 6,
-    skip: (page - 1) * limit || 0,
-    orderBy: {
-      created_at: 'desc'
-    },
-    select: {
-      id: true,
-      name: true,
-      product_image: {
-        select: {
-          id: true,
-          image: true,
-          color_id: true
-        }
-      },
-      variants: {
-        take: 1,
-        select: {
-          id: true,
-          price_sale: true,
-          color_id: true,
-          price_export: true
-        }
-      }
-    },
-    where: {
-      category: {
-        parent_category: {
-          parent_category_id: root_category_id
-        }
-      }
-    }
-  })
-  // Lọc ảnh theo Variant_id
-  products.map((product) => {
-    product.product_image = product.product_image.filter((item) => item.color_id === product.variants[0]?.color_id)
-  })
-  return products
-}
-
 interface IGetProductService {
   product_id?: number
   category_id?: number
