@@ -363,7 +363,6 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
   const { page, limit, search, category_id, rating, sort_by, max_price, min_price, product_id, voucher_id, image } =
     req.body as IGetProduct
-  console.log('req.body', req.body)
   try {
     const products = await getProductService({
       category_id: category_id,
