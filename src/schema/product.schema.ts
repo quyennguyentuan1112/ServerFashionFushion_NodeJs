@@ -98,6 +98,7 @@ export const getProductSchema = Type.Object({
   sort_by: Type.Optional(Type.String()),
   minPrice: Type.Optional(numberSchema),
   maxPrice: Type.Optional(numberSchema),
+  voucher_id: Type.Optional(numberSchema),
   page: Type.Optional(numberSchema),
   limit: Type.Optional(numberSchema)
 })

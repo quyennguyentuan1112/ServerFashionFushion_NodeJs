@@ -114,6 +114,7 @@ interface IGetProductService {
   rating?: number
   page: number
   limit: number
+  voucher_id?: number
   sort_by?: string
   minPrice?: number
   maxPrice?: number
@@ -124,6 +125,7 @@ export const getProductService = async ({
   limit,
   page,
   product_id,
+  voucher_id,
   rating,
   sort_by,
   search,
@@ -159,6 +161,23 @@ export const getProductService = async ({
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
         },
+        OR: voucher_id
+          ? [
+              { product: { product_apply_voucher: { some: { voucher_id } } } },
+              {
+                product: {
+                  category: {
+                    category_apply_voucher: {
+                      some: {
+                        voucher_id
+                      }
+                    }
+                  }
+                }
+              },
+              { variant_apply_voucher: { some: { voucher_id } } }
+            ]
+          : undefined,
         AND: [
           {
             price_sale: minPrice ? { gte: minPrice } : undefined
