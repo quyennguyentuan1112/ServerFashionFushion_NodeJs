@@ -397,6 +397,9 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
     if (images_id.length == 0) {
       res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', []))
     }
+    if (images_id.length == 0) {
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', []))
+    }
     const new_images_id = images_id.map((str) => parseInt(str))
 
     const productsMap = new Map<number, any>()
@@ -433,6 +436,28 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
         if (product) {
           if (product && !productsMap.has(product.id)) {
             productsMap.set(product.id, { ...product, product_image: [product.product_image[0]] })
+          }
+        }
+      })
+    )
+
+    const productsWithImages = Array.from(productsMap.values())
+
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productsWithImages))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const searchProductByName = async (req: Request, res: Response, next: NextFunction) => {
+  const { search_string } = req.body as ISearchProductByName
+  try {
+    const variant = await prisma.variant.findMany({
+      where: {
+        product: {
+          name: {
+            contains: search_string,
+            mode: 'insensitive'
           }
         }
       })
