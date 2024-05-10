@@ -394,49 +394,53 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
     const base64Image = file.buffer.toString('base64')
 
     const images_id: string[] = await searchByImageBase64(base64Image)
-    console.log('images_id', images_id)
+    if (images_id.length == 0) {
+      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', []))
+    }
     const new_images_id = images_id.map((str) => parseInt(str))
-    const variantInfo = await prisma.product_image.findMany({
-      where: {
-        id: {
-          in: new_images_id
-        }
-      },
-      distinct: ['color_id', 'product_id'],
-      select: {
-        color_id: true,
-        product_id: true,
-        image: true
-      }
-    })
 
-    let variant = await Promise.all(
-      variantInfo.map(async (element) => {
-        const result = await prisma.variant.findFirst({
+    const productsMap = new Map<number, any>()
+
+    await Promise.all(
+      new_images_id.map(async (image_id) => {
+        const product = await prisma.product.findFirst({
           where: {
-            product_id: element.product_id,
-            color_id: element.color_id
+            product_image: {
+              some: {
+                id: image_id
+              }
+            }
           },
           select: {
-            price_export: true,
-            price_sale: true,
+            name: true,
+            avg_rating: true,
             id: true,
-            remain_quantity: true,
-            product: {
-              select: {
-                id: true,
-                name: true
+            product_image: {
+              where: {
+                id: image_id
               }
+            },
+            variants: {
+              select: {
+                price_export: true,
+                price_sale: true
+              },
+              take: 1
             }
           }
         })
-        if (result) {
-          const image = element.image
-          return { ...result, image }
+
+        if (product) {
+          if (product && !productsMap.has(product.id)) {
+            productsMap.set(product.id, { ...product, product_image: [product.product_image[0]] })
+          }
         }
       })
     )
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', variant))
+
+    const productsWithImages = Array.from(productsMap.values())
+
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productsWithImages))
   } catch (error: any) {
     next(error)
   }
@@ -474,7 +478,6 @@ export const searchProductByName = async (req: Request, res: Response, next: Nex
     next(error)
   }
 }
-
 
 export const getProductDetailData = async (req: Request, res: Response, next: NextFunction) => {
   const { product_id } = req.query as IGetProductDetail
