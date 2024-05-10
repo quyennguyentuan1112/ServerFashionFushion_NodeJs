@@ -160,6 +160,17 @@ export const getReviewForAdmin = async (req: Request, res: Response, next: NextF
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
+            product: {
+              id: product_id ? parseInt(product_id) : undefined
+            }
+          }
+        },
+        user_id: user_id ? parseInt(user_id) : undefined
+      },
+      take: limit ? parseInt(limit) : undefined,
+      skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
   } catch (error: any) {
     next(error)
   }
@@ -168,7 +179,13 @@ export const getReviewForAdmin = async (req: Request, res: Response, next: NextF
 export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
   const { limit, page } = req.query as IGetReviewForUser
   const user = req?.user
+export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
+  const { limit, page } = req.query as IGetReviewForUser
+  const user = req?.user
   try {
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }

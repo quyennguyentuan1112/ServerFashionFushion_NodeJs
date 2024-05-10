@@ -2,7 +2,7 @@ import { ORDER_STATE } from '@/config/constants'
 import prisma from '@/libs/prisma'
 
 export const countOrderOveview = async () => {
-  try {
+  
     const order = await prisma.order.findMany({
       select: {
         state: true
@@ -21,13 +21,9 @@ export const countOrderOveview = async () => {
       countResult.push({ state, count })
     })
     return countResult
-  } catch (error: any) {
-    throw new Error(error)
-  }
 }
 
 export const ValueOrderOveview = async () => {
-  try {
     const order_detail = await prisma.order_detail.findMany({
       select: {
         price: true,
@@ -51,7 +47,4 @@ export const ValueOrderOveview = async () => {
       valueResult.push({ state, value })
     })
     return valueResult
-  } catch (error: any) {
-    throw new Error(error)
-  }
 }
