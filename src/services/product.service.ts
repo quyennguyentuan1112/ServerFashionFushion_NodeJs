@@ -116,8 +116,9 @@ interface IGetProductService {
   limit: number
   voucher_id?: number
   sort_by?: string
-  minPrice?: number
-  maxPrice?: number
+  image?: string
+  min_price?: number
+  max_price?: number
 }
 
 export const getProductService = async ({
@@ -129,9 +130,18 @@ export const getProductService = async ({
   rating,
   sort_by,
   search,
-  minPrice,
-  maxPrice
+  image,
+  min_price,
+  max_price
 }: IGetProductService) => {
+  const product_images_id: number[] = []
+  if (image) {
+    console.log(image)
+    const images_id: string[] = await searchByImageBase64(image)
+    console.log('images_id', images_id)
+    images_id.map((str) => product_images_id.push(parseInt(str)))
+    console.log('product_images_id', product_images_id)
+  }
   const handleSortBy = async (orderBy?: any) => {
     const variants = await prisma.variant.findMany({
       include: {
@@ -157,6 +167,13 @@ export const getProductService = async ({
             { category: { parent_category_id: category_id } },
             { category: { parent_category: { parent_category_id: category_id } } }
           ],
+          // product_image: {
+          //   some: {
+          //     id: {
+          //       in: product_images_id
+          //     }
+          //   }
+          // },
           id: product_id,
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
@@ -180,10 +197,10 @@ export const getProductService = async ({
           : undefined,
         AND: [
           {
-            price_sale: minPrice ? { gte: minPrice } : undefined
+            price_sale: min_price ? { gte: min_price } : undefined
           },
           {
-            price_sale: maxPrice ? { lte: maxPrice } : undefined
+            price_sale: max_price ? { lte: max_price } : undefined
           }
         ]
       },

@@ -5,7 +5,6 @@ import {
   IGetProduct,
   ISearchProductByName,
   IGetProductDetail,
-  IGetProductNew,
   IUpdateProduct,
   IGetVariant,
   IUpdateVariant,
@@ -362,20 +361,22 @@ export const deleteVariantImage = async (req: Request, res: Response, next: Next
 }
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
-  const { page, limit, search, category_id, rating, sort_by, maxPrice, minPrice, product_id, voucher_id } =
-    req.query as IGetProduct
+  const { page, limit, search, category_id, rating, sort_by, max_price, min_price, product_id, voucher_id, image } =
+    req.body as IGetProduct
+  console.log('req.body', req.body)
   try {
     const products = await getProductService({
-      category_id: category_id ? parseInt(category_id) : undefined,
-      limit: limit ? parseInt(limit) : 10,
-      page: page ? parseInt(page) : 1,
-      rating: rating ? parseInt(rating) : undefined,
+      category_id: category_id,
+      limit: limit ? limit : 10,
+      page: page ? page : 1,
+      rating: rating,
       search: search,
-      voucher_id: voucher_id ? parseInt(voucher_id) : undefined,
+      image: image,
+      voucher_id: voucher_id,
       sort_by: sort_by,
-      product_id: product_id ? parseInt(product_id) : undefined,
-      minPrice: minPrice ? parseInt(minPrice) : undefined,
-      maxPrice: maxPrice ? parseInt(maxPrice) : undefined
+      product_id: product_id,
+      min_price: min_price,
+      max_price: max_price
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
@@ -394,7 +395,7 @@ export const searchByImage = async (req: Request, res: Response, next: NextFunct
       return res.status(400).send('Invalid file')
     }
     const base64Image = file.buffer.toString('base64')
-
+    console.log(base64Image)
     const images_id: string[] = await searchByImageBase64(base64Image)
     console.log('images_id', images_id)
     const new_images_id = images_id.map((str) => parseInt(str))
@@ -539,20 +540,6 @@ export const getProductDetailReview = async (req: Request, res: Response, next: 
       }
     })
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productReview))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const getNewProduct = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit, root_category_id, page } = req.query as IGetProductNew
-  try {
-    const products = await getNewProductService(
-      limit ? parseInt(limit) : 5,
-      root_category_id ? parseInt(root_category_id) : undefined,
-      page ? parseInt(page) : 1
-    )
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)
   }
