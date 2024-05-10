@@ -1,7 +1,6 @@
 import { uploadImage } from './../services/s3.service'
 import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
-import multer from 'multer'
 import {
   createProductSchema,
   createVariantSchema,
@@ -30,7 +29,6 @@ import {
   updateVariant
 } from '@/controllers/product.controller'
 const router = express.Router()
-const upload = multer({ storage: multer.memoryStorage() })
 
 const ProductRoute = (app: Express) => {
   router.post('/', validate({ schema: createProductSchema, part: 'body' }), createProduct)
