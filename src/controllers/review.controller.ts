@@ -3,7 +3,7 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import { ICreateReview, IDeleteReview, IGetReviewForAdmin, IGetReviewForUser } from '@/schema/review.schema'
+import { ICreateReview, IDeleteReview, IGetReview, IGetReviewOfUser } from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
@@ -142,8 +142,8 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
   }
 }
 
-export const getReviewForAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id, user_id, limit, page } = req.query as IGetReviewForAdmin
+export const getReview = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id, user_id, limit, page } = req.query as IGetReview
   try {
     const reviews = await prisma.review.findMany({
       where: {
@@ -160,27 +160,13 @@ export const getReviewForAdmin = async (req: Request, res: Response, next: NextF
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
-            product: {
-              id: product_id ? parseInt(product_id) : undefined
-            }
-          }
-        },
-        user_id: user_id ? parseInt(user_id) : undefined
-      },
-      take: limit ? parseInt(limit) : undefined,
-      skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
   } catch (error: any) {
     next(error)
   }
 }
 
-export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit, page } = req.query as IGetReviewForUser
-  const user = req?.user
-export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit, page } = req.query as IGetReviewForUser
+export const getReviewOfUser = async (req: Request, res: Response, next: NextFunction) => {
+  const { limit, page } = req.query as IGetReviewOfUser
   const user = req?.user
   try {
     if (!user) {
