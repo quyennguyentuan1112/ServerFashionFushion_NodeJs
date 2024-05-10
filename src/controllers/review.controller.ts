@@ -7,8 +7,6 @@ import { ICreateReview, IDeleteReview, IGetReviewForAdmin, IGetReviewForUser } f
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
-import { IGetProduct } from '@/schema/product.schema'
-import { where } from '@tensorflow/tfjs'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -177,6 +175,39 @@ export const getReviewForUser = async (req: Request, res: Response, next: NextFu
     const reviews = await prisma.review.findMany({
       where: {
         user_id: user.id
+      },
+      select: {
+        id: true,
+        content: true,
+        rating: true,
+        is_disable: true,
+        created_at: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            phone_number: true,
+            image: true,
+            name: true
+          }
+        },
+        order_detail: {
+          select: {
+            variant: {
+              select: {
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                    product_image: {
+                      take: 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       take: limit ? parseInt(limit) : undefined,
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
