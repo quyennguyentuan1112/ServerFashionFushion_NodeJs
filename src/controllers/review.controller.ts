@@ -3,12 +3,10 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import { ICreateReview, IDeleteReview, IGetReviewForAdmin, IGetReviewForUser } from '@/schema/review.schema'
+import { ICreateReview, IDeleteReview, IGetReview, IGetReviewOfUser } from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
-import { IGetProduct } from '@/schema/product.schema'
-import { where } from '@tensorflow/tfjs'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -144,8 +142,8 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
   }
 }
 
-export const getReviewForAdmin = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id, user_id, limit, page } = req.query as IGetReviewForAdmin
+export const getReview = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id, user_id, limit, page } = req.query as IGetReview
   try {
     const reviews = await prisma.review.findMany({
       where: {
@@ -167,16 +165,52 @@ export const getReviewForAdmin = async (req: Request, res: Response, next: NextF
   }
 }
 
-export const getReviewForUser = async (req: Request, res: Response, next: NextFunction) => {
-  const { limit, page } = req.query as IGetReviewForUser
+export const getReviewOfUser = async (req: Request, res: Response, next: NextFunction) => {
+  const { limit, page } = req.query as IGetReviewOfUser
   const user = req?.user
   try {
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
     const reviews = await prisma.review.findMany({
       where: {
         user_id: user.id
+      },
+      select: {
+        id: true,
+        content: true,
+        rating: true,
+        is_disable: true,
+        created_at: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            phone_number: true,
+            image: true,
+            name: true
+          }
+        },
+        order_detail: {
+          select: {
+            variant: {
+              select: {
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                    product_image: {
+                      take: 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       take: limit ? parseInt(limit) : undefined,
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
