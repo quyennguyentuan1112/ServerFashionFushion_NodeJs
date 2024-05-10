@@ -10,14 +10,20 @@ import { updateAvgRating, validateContentReview } from '@/services/review.servic
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
+  const content = reviewInfo.content
+  const order_detail_id = parseInt(reviewInfo.order_detail_id)
+  const rating = parseInt(reviewInfo.rating)
   const user = req.user
+  const files = req.files as Express.MulterS3.File[]
   try {
     if (!user) {
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
+    console.log("location image:", files[0].location);
+    
     const orderDetail = await prisma.order_detail.findFirst({
       where: {
-        id: reviewInfo.order_detail_id,
+        id: order_detail_id,
         order: {
           recipient_information: {
             user_id: user?.id
@@ -40,7 +46,7 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     }
     const checkReview = await prisma.review.findFirst({
       where: {
-        order_detail_id: reviewInfo.order_detail_id,
+        order_detail_id: order_detail_id,
         user_id: user.id
       }
     })
@@ -50,16 +56,17 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     const reviewOtherThread = async () => {
       try {
         let is_disable: boolean | string = false
-        if (reviewInfo.content) {
-          is_disable = await validateContentReview(reviewInfo.content)
+        if (content) {
+          is_disable = await validateContentReview(content)
         }
         const review = await prisma.review.create({
           data: {
-            content: reviewInfo.content || null,
-            rating: reviewInfo.rating,
+            content: content || null,
+            rating: rating,
             is_disable: is_disable as boolean,
-            order_detail_id: reviewInfo.order_detail_id,
-            user_id: user?.id
+            order_detail_id: order_detail_id,
+            user_id: user.id,
+            image: files.length > 0 ? files[0].location : null
           }
         })
 
