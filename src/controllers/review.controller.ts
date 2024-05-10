@@ -3,7 +3,13 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import { ICreateReview, IDeleteReview, IGetReview, IGetReviewOfUser } from '@/schema/review.schema'
+import {
+  ICreateReview,
+  IDeleteReview,
+  IGetReview,
+  IGetReviewDetailForProduct,
+  IGetReviewOfUser
+} from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
@@ -19,8 +25,8 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     if (!user) {
       throw new AppError('BAD_REQUEST', 'ACCOUNT_NOT_FOUND')
     }
-    console.log("location image:", files[0].location);
-    
+    console.log('location image:', files[0].location)
+
     const orderDetail = await prisma.order_detail.findFirst({
       where: {
         id: order_detail_id,
@@ -221,6 +227,41 @@ export const getReviewOfUser = async (req: Request, res: Response, next: NextFun
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
     })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', reviews))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getReviewDetailForProduct = async (req: Request, res: Response, next: NextFunction) => {
+  const { product_id } = req.query as IGetReviewDetailForProduct
+  try {
+    const reviews = await prisma.review.findMany({
+      where: {
+        order_detail: {
+          variant: {
+            product_id: parseInt(product_id)
+          }
+        }
+      },
+      select: {
+        rating: true
+      }
+    })
+
+    const ratingCounts: { [key: number]: number } = {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0
+    }
+
+    reviews.forEach((review) => {
+      if (typeof review.rating === 'number' && review.rating >= 1 && review.rating <= 5) {
+        ratingCounts[review.rating]++
+      }
+    })
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', ratingCounts))
   } catch (error: any) {
     next(error)
   }

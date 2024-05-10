@@ -33,3 +33,8 @@ export const getReviewOfUserSchema = Type.Object({
   limit: Type.Optional(numberSchema)
 })
 export type IGetReviewOfUser = Static<typeof getReviewOfUserSchema>
+
+export const getReviewDetailForProductSchema = Type.Object({
+  product_id: numberSchema
+})
+export type IGetReviewDetailForProduct = Static<typeof getReviewDetailForProductSchema>

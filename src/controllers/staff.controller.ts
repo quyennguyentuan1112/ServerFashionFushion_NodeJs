@@ -14,7 +14,7 @@ import dayjs from 'dayjs'
 export const staffLogin = async (req: Request, res: Response, next: NextFunction) => {
   const staffLoginInfo: IStaffLogin = req.body
   try {
-    const staff = await prisma.staff.findUnique({
+    const staff = await prisma.staff.findFirst({
       where: {
         email: staffLoginInfo.email
       }
