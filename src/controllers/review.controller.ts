@@ -131,8 +131,6 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
       }
     })
     if (product) {
-      console.log('product_id', product.id)
-
       await updateAvgRating(product.id)
     }
 
