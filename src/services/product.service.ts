@@ -55,12 +55,13 @@ export const getProductService = async ({
 }: IGetProductService) => {
   const product_images_id: number[] = []
   if (image) {
-    console.log(image)
     const images_id: string[] = await searchByImageBase64(image)
-    console.log('images_id', images_id)
     images_id.map((str) => product_images_id.push(parseInt(str)))
-    console.log('product_images_id', product_images_id)
+    if (product_images_id.length === 0) {
+      return []
+    }
   }
+
   const handleSortBy = async (orderBy?: any) => {
     const variants = await prisma.variant.findMany({
       include: {
@@ -86,13 +87,15 @@ export const getProductService = async ({
             { category: { parent_category_id: category_id } },
             { category: { parent_category: { parent_category_id: category_id } } }
           ],
-          // product_image: {
-          //   some: {
-          //     id: {
-          //       in: product_images_id
-          //     }
-          //   }
-          // },
+          product_image: image
+            ? {
+                some: {
+                  id: {
+                    in: product_images_id
+                  }
+                }
+              }
+            : undefined,
           id: product_id,
           avg_rating: rating ? { gte: rating } : undefined,
           name: search ? { contains: search.toLowerCase(), mode: 'insensitive' } : undefined
@@ -128,7 +131,11 @@ export const getProductService = async ({
       skip: (page - 1) * limit,
       orderBy
     })
-    return variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
+    const products = variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
+    if (image && !orderBy) {
+      products.sort((a, b) => product_images_id.indexOf(a.id) - product_images_id.indexOf(b.id))
+    }
+    return products
   }
   switch (sort_by) {
     case SORT[0]:
