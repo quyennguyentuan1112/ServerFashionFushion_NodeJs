@@ -91,36 +91,19 @@ export const deleteVariantImageSchema = Type.Object({
 export type IDeleteVariantImage = Static<typeof deleteVariantImageSchema>
 
 export const getProductSchema = Type.Object({
-  product_id: Type.Optional(numberSchema),
-  category_id: Type.Optional(numberSchema),
+  product_id: Type.Optional(Type.Number()),
+  category_id: Type.Optional(Type.Number()),
   search: Type.Optional(Type.String()),
-  rating: Type.Optional(numberSchema),
+  rating: Type.Optional(Type.Number()),
   sort_by: Type.Optional(Type.String()),
-  minPrice: Type.Optional(numberSchema),
-  maxPrice: Type.Optional(numberSchema),
-  page: Type.Optional(numberSchema),
-  limit: Type.Optional(numberSchema)
-})
-
-export type IGetProduct = Static<typeof getProductSchema>
-
-export const searchProductByNameSchema = Type.Object({
-  search_string: nameSchema
-})
-
-export type ISearchProductByName = Static<typeof searchProductByNameSchema>
-
-export const filterProductSchema = Type.Object({
-  list_category_id: Type.Optional(Type.Array(Type.Integer())),
   min_price: Type.Optional(Type.Number()),
   max_price: Type.Optional(Type.Number()),
-  min_avg_rating: Type.Optional(Type.Integer()),
-  list_material: Type.Optional(Type.Array(nameSchema)),
-  list_color_id: Type.Optional(Type.Array(Type.Integer())),
-  list_pattern: Type.Optional(Type.Array(nameSchema))
+  voucher_id: Type.Optional(Type.Number()),
+  image: Type.Optional(Type.String()),
+  page: Type.Optional(Type.Number()),
+  limit: Type.Optional(Type.Number())
 })
-
-export type IFilterProduct = Static<typeof filterProductSchema>
+export type IGetProduct = Static<typeof getProductSchema>
 
 export const getProductDetailSchema = Type.Object({
   product_id: nameSchema,
@@ -128,16 +111,3 @@ export const getProductDetailSchema = Type.Object({
 })
 
 export type IGetProductDetail = Static<typeof getProductDetailSchema>
-
-export const getAllProductSchema = Type.Object({
-  page: Type.Optional(numberSchema),
-  limit: Type.Optional(numberSchema)
-})
-export type IGetAllProduct = Static<typeof getAllProductSchema>
-
-export const getNewProductSchema = Type.Object({
-  page: Type.Optional(numberSchema),
-  limit: Type.Optional(numberSchema),
-  root_category_id: Type.Optional(numberSchema)
-})
-export type IGetProductNew = Static<typeof getNewProductSchema>

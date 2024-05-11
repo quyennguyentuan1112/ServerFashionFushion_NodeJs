@@ -81,19 +81,6 @@ export const getCategories = async (req: Request, res: Response, next: NextFunct
   }
 }
 
-export const getRootCategory = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const category = await prisma.category.findMany({
-      where: {
-        parent_category_id: null
-      }
-    })
-    return res.json(resultTemplate('SUCCESS', 'SUCCESS', category))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
 export const addCategory = async (req: Request, res: Response, next: NextFunction) => {
   const { child_categories_id, name }: ICreateCategory = req.body
   const parent_category_id = req.body.parent_category_id ? parseInt(req.body.parent_category_id) : null
