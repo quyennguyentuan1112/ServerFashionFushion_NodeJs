@@ -131,7 +131,11 @@ export const getProductService = async ({
       skip: (page - 1) * limit,
       orderBy
     })
-    return variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
+    const products = variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
+    if (image) {
+      products.sort((a, b) => product_images_id.indexOf(a.id) - product_images_id.indexOf(b.id))
+    }
+    return products
   }
   switch (sort_by) {
     case SORT[0]:
