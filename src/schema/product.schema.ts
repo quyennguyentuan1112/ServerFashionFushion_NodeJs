@@ -90,20 +90,6 @@ export const deleteVariantImageSchema = Type.Object({
 
 export type IDeleteVariantImage = Static<typeof deleteVariantImageSchema>
 
-// export const getProductSchema = Type.Object({
-//   product_id: Type.Optional(numberSchema),
-//   category_id: Type.Optional(numberSchema),
-//   search: Type.Optional(Type.String()),
-//   rating: Type.Optional(numberSchema),
-//   sort_by: Type.Optional(Type.String()),
-//   minPrice: Type.Optional(numberSchema),
-//   maxPrice: Type.Optional(numberSchema),
-//   voucher_id: Type.Optional(numberSchema),
-//   image: Type.Optional(Type.String()),
-//   page: Type.Optional(numberSchema),
-//   limit: Type.Optional(numberSchema)
-// })
-
 export const getProductSchema = Type.Object({
   product_id: Type.Optional(Type.Number()),
   category_id: Type.Optional(Type.Number()),
