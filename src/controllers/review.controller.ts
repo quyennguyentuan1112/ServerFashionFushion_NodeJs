@@ -234,6 +234,18 @@ export const getReviewOfUser = async (req: Request, res: Response, next: NextFun
 export const getReviewDetailForProduct = async (req: Request, res: Response, next: NextFunction) => {
   const { product_id } = req.query as IGetReviewDetailForProduct
   try {
+    const product = await prisma.product.findFirst({
+      where: {
+        id: parseInt(product_id)
+      },
+      select: {
+        avg_rating: true
+      }
+    })
+    if (!product) {
+      return res.status(404).json(resultTemplate('NOT_FOUND', 'PRODUCT_NOT_EXISTED'))
+    }
+
     const reviews = await prisma.review.findMany({
       where: {
         order_detail: {
@@ -260,7 +272,7 @@ export const getReviewDetailForProduct = async (req: Request, res: Response, nex
         ratingCounts[review.rating]++
       }
     })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', ratingCounts))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', {ratingCounts, avg_rating: product.avg_rating}))
   } catch (error: any) {
     next(error)
   }
