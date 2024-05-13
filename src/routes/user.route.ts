@@ -3,13 +3,13 @@ import validate from '@/middlewares/validate.middleware'
 import { validateUser } from '@/middlewares/user.middleware'
 import { uploadImage } from './../services/s3.service'
 import {
+  changePasswordSchema,
   createRecipientInformationSchema,
   createUserSchema,
   getOtpForgotPasswordSchema,
   getUserDetailSchema,
   removeRecipientInformationSchema,
   resetPasswordForgotSchema,
-  resetPasswordSchema,
   signInWithGoogleSchema,
   updateRecipientInformationSchema,
   updateUserInformationSchema,
@@ -17,6 +17,7 @@ import {
   verifyOtpCodeSchema
 } from '@/schema/user.schema'
 import {
+  changePassword,
   createRecipientInformation,
   createUser,
   getAllUser,
@@ -25,7 +26,6 @@ import {
   getUserDetail,
   getUserInformation,
   removeRecipientInformation,
-  resetPassword,
   resetPasswordForgot,
   signInWithGoogle,
   updateRecipientInformation,
@@ -73,7 +73,7 @@ const UserRoute = (app: Express) => {
   router.get('/infor', getUserInformation)
   router.patch('/infor', validate({ schema: updateUserInformationSchema, part: 'body' }), updateUserInformation)
   router.patch('/image', uploadImage('user', 1).array('image'), updateUserImage)
-  router.patch('/reset-password', validate({ schema: resetPasswordSchema, part: 'body' }), resetPassword)
+  router.patch('/change-password', validate({ schema: changePasswordSchema, part: 'body' }), changePassword)
   router.get('/recipient', getRecipientOfUser)
   router.post(
     '/recipient',

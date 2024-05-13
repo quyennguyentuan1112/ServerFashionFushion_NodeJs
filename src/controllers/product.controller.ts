@@ -9,7 +9,6 @@ import {
   IUpdateVariant,
   ICreateVariantImage
 } from '@/schema/product.schema'
-
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
@@ -403,42 +402,6 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
       throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
     }
     res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const getProductDetailReview = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id, star } = req.query as IGetProductDetail
-
-  try {
-    const productReview = await prisma.review.findMany({
-      where: {
-        order_detail: {
-          variant: {
-            product_id: parseInt(product_id)
-          }
-        },
-        rating: star ? parseInt(star) : undefined
-      },
-      orderBy: [
-        {
-          created_at: 'desc'
-        },
-        {
-          rating: 'desc'
-        }
-      ],
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true
-          }
-        }
-      }
-    })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productReview))
   } catch (error: any) {
     next(error)
   }
