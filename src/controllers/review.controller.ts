@@ -20,9 +20,6 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
   const content = reviewInfo.content
   const order_detail_id = parseInt(reviewInfo.order_detail_id)
   const rating = parseInt(reviewInfo.rating)
-  const content = reviewInfo.content
-  const order_detail_id = parseInt(reviewInfo.order_detail_id)
-  const rating = parseInt(reviewInfo.rating)
   const user = req.user
   const files = req.files as Express.MulterS3.File[]
   try {
@@ -58,7 +55,6 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     const checkReview = await prisma.review.findFirst({
       where: {
         order_detail_id: order_detail_id,
-        order_detail_id: order_detail_id,
         user_id: user.id
       }
     })
@@ -70,45 +66,41 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
         let is_disable: boolean | string = false
         if (content) {
           is_disable = await validateContentReview(content)
-        if (content) {
-          is_disable = await validateContentReview(content)
-        }
-        const review = await prisma.review.create({
-          data: {
-            content: content || null,
-            rating: rating,
-            content: content || null,
-            rating: rating,
-            is_disable: is_disable as boolean,
-            order_detail_id: order_detail_id,
-            user_id: user.id,
-            image: files.length > 0 ? files[0].location : null
-            order_detail_id: order_detail_id,
-            user_id: user.id,
-            image: files.length > 0 ? files[0].location : null
+          if (content) {
+            is_disable = await validateContentReview(content)
           }
-        })
+          const review = await prisma.review.create({
+            data: {
+              content: content || null,
+              rating: rating,
+              is_disable: is_disable as boolean,
+              order_detail_id: order_detail_id,
+              user_id: user.id,
+              image: files.length > 0 ? files[0].location : null
+            }
+          })
 
-        //update avg_Rating in product
-        const product = await prisma.product.findFirst({
-          where: {
-            variants: {
-              some: {
-                order_detail: {
-                  some: {
-                    review: {
-                      some: {
-                        id: review.id
+          //update avg_Rating in product
+          const product = await prisma.product.findFirst({
+            where: {
+              variants: {
+                some: {
+                  order_detail: {
+                    some: {
+                      review: {
+                        some: {
+                          id: review.id
+                        }
                       }
                     }
                   }
                 }
               }
             }
+          })
+          if (product) {
+            await updateAvgRating(product.id)
           }
-        })
-        if (product) {
-          await updateAvgRating(product.id)
         }
       } catch (error) {
         console.log('error', error)
