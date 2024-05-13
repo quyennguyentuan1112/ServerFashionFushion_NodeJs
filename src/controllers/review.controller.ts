@@ -13,6 +13,7 @@ import {
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
+import { deleteImage } from '@/services/s3.service'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -43,12 +44,14 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
         }
       }
     })
+
     if (!orderDetail) {
       throw new AppError('BAD_REQUEST', 'THIS_IS_NOT_YOURS')
     }
     if (orderDetail.order.state != ORDER_STATE.DONE) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_COMPLETED_YET')
     }
+
     const checkReview = await prisma.review.findFirst({
       where: {
         order_detail_id: order_detail_id,
@@ -63,38 +66,41 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
         let is_disable: boolean | string = false
         if (content) {
           is_disable = await validateContentReview(content)
-        }
-        const review = await prisma.review.create({
-          data: {
-            content: content || null,
-            rating: rating,
-            is_disable: is_disable as boolean,
-            order_detail_id: order_detail_id,
-            user_id: user.id,
-            image: files.length > 0 ? files[0].location : null
+          if (content) {
+            is_disable = await validateContentReview(content)
           }
-        })
+          const review = await prisma.review.create({
+            data: {
+              content: content || null,
+              rating: rating,
+              is_disable: is_disable as boolean,
+              order_detail_id: order_detail_id,
+              user_id: user.id,
+              image: files.length > 0 ? files[0].location : null
+            }
+          })
 
-        //update avg_Rating in product
-        const product = await prisma.product.findFirst({
-          where: {
-            variants: {
-              some: {
-                order_detail: {
-                  some: {
-                    review: {
-                      some: {
-                        id: review.id
+          //update avg_Rating in product
+          const product = await prisma.product.findFirst({
+            where: {
+              variants: {
+                some: {
+                  order_detail: {
+                    some: {
+                      review: {
+                        some: {
+                          id: review.id
+                        }
                       }
                     }
                   }
                 }
               }
             }
+          })
+          if (product) {
+            await updateAvgRating(product.id)
           }
-        })
-        if (product) {
-          await updateAvgRating(product.id)
         }
       } catch (error) {
         console.log('error', error)
@@ -137,11 +143,15 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
         }
       }
     })
-    await prisma.review.delete({
+
+    const review_deleted = await prisma.review.delete({
       where: {
         id: review.id
       }
     })
+    if (review_deleted.image) {
+      await deleteImage(review_deleted.image)
+    }
     if (product) {
       await updateAvgRating(product.id)
     }

@@ -16,12 +16,7 @@ import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import {
-  deleteFilesImageService,
-  getProductService,
-  searchByImageBase64,
-  uploadFilesImageService
-} from '@/services/product.service'
+import { deleteFilesImageService, getProductService, uploadFilesImageService } from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -377,70 +372,6 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     })
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', products))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
-export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-  const file = req.file
-  try {
-    if (!file) {
-      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
-    }
-    if (!file.buffer) {
-      return res.status(400).send('Invalid file')
-    }
-    const base64Image = file.buffer.toString('base64')
-    console.log(base64Image)
-    const images_id: string[] = await searchByImageBase64(base64Image)
-    if (images_id.length == 0) {
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', []))
-    }
-    const new_images_id = images_id.map((str) => parseInt(str))
-
-    const productsMap = new Map<number, any>()
-
-    await Promise.all(
-      new_images_id.map(async (image_id) => {
-        const product = await prisma.product.findFirst({
-          where: {
-            product_image: {
-              some: {
-                id: image_id
-              }
-            }
-          },
-          select: {
-            name: true,
-            avg_rating: true,
-            id: true,
-            product_image: {
-              where: {
-                id: image_id
-              }
-            },
-            variants: {
-              select: {
-                price_export: true,
-                price_sale: true
-              },
-              take: 1
-            }
-          }
-        })
-
-        if (product) {
-          if (product && !productsMap.has(product.id)) {
-            productsMap.set(product.id, { ...product, product_image: [product.product_image[0]] })
-          }
-        }
-      })
-    )
-
-    const productsWithImages = Array.from(productsMap.values())
-
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productsWithImages))
   } catch (error: any) {
     next(error)
   }
