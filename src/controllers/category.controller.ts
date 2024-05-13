@@ -85,6 +85,21 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
   const { child_categories_id, name }: ICreateCategory = req.body
   const parent_category_id = req.body.parent_category_id ? parseInt(req.body.parent_category_id) : null
 
+  if (parent_category_id) {
+    const cate = await prisma.category.findFirst({
+      where: {
+        parent_category: {
+          parent_category: {
+            id: parent_category_id
+          }
+        }
+      }
+    })
+    if (cate) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARENT_CATEGORY')
+    }
+  }
+
   const file = req.file as Express.MulterS3.File
   try {
     const checkExistedCategory = await prisma.category.findFirst({
@@ -119,7 +134,7 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
         }
       })
       if (checkChildCategories.length !== child_categories_id.length) {
-        throw new AppError("BAD_REQUEST", "CHILD_CATEGORY_NOT_FOUND")
+        throw new AppError('BAD_REQUEST', 'CHILD_CATEGORY_NOT_FOUND')
       }
     }
 
@@ -169,6 +184,20 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
   try {
     if (parent_category_id && parseInt(parent_category_id) === parseInt(category_id)) {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
+    if (parent_category_id) {
+      const cate = await prisma.category.findFirst({
+        where: {
+          parent_category: {
+            parent_category: {
+              id: parseInt(parent_category_id)
+            }
+          }
+        }
+      })
+      if (cate) {
+        throw new AppError('BAD_REQUEST', 'INVALID_PARENT_CATEGORY')
+      }
     }
     const category = await prisma.category.findFirst({
       where: {
