@@ -3,10 +3,10 @@ import { badWords, blackList } from 'vn-badwords'
 import { AppError } from '@/config/appError'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
-import { ICreateReview, IDeleteReview, IGetReview, IGetReviewOfUser } from '@/schema/review.schema'
+import { IAdminUpdateReview, ICreateReview, IDeleteReview, IGetReview, IGetReviewOfUser } from '@/schema/review.schema'
 
 import { ORDER_STATE } from '@/config/constants'
-import { updateAvgRating, validateContentReview } from '@/services/review.service'
+import { updateRatingInfor, validateContentReview } from '@/services/review.service'
 import { deleteImage } from '@/services/s3.service'
 
 export const getReview = async (req: Request, res: Response, next: NextFunction) => {
@@ -203,8 +203,8 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
               }
             }
           })
-          if (product) {
-            await updateAvgRating(product.id)
+          if (product && !review.is_disable) {
+            await updateRatingInfor(product.id)
           }
         }
       } catch (error) {
@@ -258,10 +258,52 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
       await deleteImage(review_deleted.image)
     }
     if (product) {
-      await updateAvgRating(product.id)
+      await updateRatingInfor(product.id)
     }
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const adminUpdateReview = async (req: Request, res: Response, next: NextFunction) => {
+  const {review_id, is_disable} = req.body as IAdminUpdateReview
+  try {
+    const review = await prisma.review.findFirst({
+      where: {
+        id: review_id
+      }
+    })
+    if (!review) {
+      throw new AppError('BAD_REQUEST', 'REVIEW_NOT_FOUND')
+    }
+    if (review.is_disable != is_disable) {
+      const new_review = await prisma.review.update({
+        where: {
+          id: review_id
+        },
+        data: {
+          is_disable: is_disable
+        },
+        include: {
+          order_detail: {
+            select: {
+              variant: {
+                select: {
+                  product_id: true
+                }
+              }
+            }
+          }
+        }
+      })
+
+      updateRatingInfor(new_review.order_detail.variant.product_id)
+      
+      return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', new_review))
+    }
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', review))
   } catch (error: any) {
     next(error)
   }
