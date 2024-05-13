@@ -13,6 +13,7 @@ import {
 
 import { ORDER_STATE } from '@/config/constants'
 import { updateAvgRating, validateContentReview } from '@/services/review.service'
+import { deleteImage } from '@/services/s3.service'
 
 export const createReview = async (req: Request, res: Response, next: NextFunction) => {
   const reviewInfo = req.body as ICreateReview
@@ -43,12 +44,14 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
         }
       }
     })
+
     if (!orderDetail) {
       throw new AppError('BAD_REQUEST', 'THIS_IS_NOT_YOURS')
     }
     if (orderDetail.order.state != ORDER_STATE.DONE) {
       throw new AppError('BAD_REQUEST', 'ORDER_NOT_COMPLETED_YET')
     }
+
     const checkReview = await prisma.review.findFirst({
       where: {
         order_detail_id: order_detail_id,
@@ -137,11 +140,15 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
         }
       }
     })
-    await prisma.review.delete({
+
+    const review_deleted = await prisma.review.delete({
       where: {
         id: review.id
       }
     })
+    if (review_deleted.image) {
+      await deleteImage(review_deleted.image)
+    }
     if (product) {
       await updateAvgRating(product.id)
     }

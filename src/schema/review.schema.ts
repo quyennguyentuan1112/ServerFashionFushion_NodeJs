@@ -10,7 +10,7 @@ import {
 
 export const createReviewSchema = Type.Object({
   rating: numberSchema,
-  content: Type.Optional(nameSchema),
+  content: Type.String(),
   order_detail_id: numberSchema
 })
 export type ICreateReview = Static<typeof createReviewSchema>
