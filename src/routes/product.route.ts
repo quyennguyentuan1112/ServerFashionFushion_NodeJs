@@ -22,7 +22,6 @@ import {
   deleteVariantImage,
   getColor,
   getProductDetailData,
-  getProductDetailReview,
   getProducts,
   getVariant,
   updateProduct,
@@ -54,7 +53,6 @@ const ProductRoute = (app: Express) => {
 
   router.post('/filter', validate({ schema: getProductSchema, part: 'body' }), getProducts)
   router.get('/detail', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailData)
-  router.get('/review', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailReview)
   router.get('/color', getColor)
   return app.use('/product', router)
 }

@@ -24,17 +24,14 @@ export const getReviewSchema = Type.Object({
   product_id: Type.Optional(numberSchema),
   user_id: Type.Optional(numberSchema),
   page: Type.Optional(numberSchema),
-  limit: Type.Optional(numberSchema)
+  limit: Type.Optional(numberSchema),
+  is_disable: Type.Optional(Type.Union([Type.Literal('true'), Type.Literal('false')]))
 })
 export type IGetReview = Static<typeof getReviewSchema>
 
 export const getReviewOfUserSchema = Type.Object({
   page: Type.Optional(numberSchema),
+  is_disable: Type.Optional(Type.Union([Type.Literal('true'), Type.Literal('false')])),
   limit: Type.Optional(numberSchema)
 })
 export type IGetReviewOfUser = Static<typeof getReviewOfUserSchema>
-
-export const getReviewDetailForProductSchema = Type.Object({
-  product_id: numberSchema
-})
-export type IGetReviewDetailForProduct = Static<typeof getReviewDetailForProductSchema>
