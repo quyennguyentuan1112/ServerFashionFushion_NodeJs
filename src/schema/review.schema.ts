@@ -35,3 +35,10 @@ export const getReviewOfUserSchema = Type.Object({
   limit: Type.Optional(numberSchema)
 })
 export type IGetReviewOfUser = Static<typeof getReviewOfUserSchema>
+
+
+export const adminUpdateReviewSchema = Type.Object({
+  review_id: Type.Number(),
+  is_disable: Type.Boolean()
+})
+export type IAdminUpdateReview = Static<typeof adminUpdateReviewSchema>

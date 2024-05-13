@@ -2,28 +2,36 @@ import prisma from '@/libs/prisma'
 import { badWords } from 'vn-badwords'
 import * as toxicity from '@tensorflow-models/toxicity'
 
-export const updateAvgRating = async (product_id: number) => {
-  const new_avg_rating = await prisma.review.aggregate({
+export const updateRatingInfor = async (product_id: number) => {
+  const new_rating_infor = await prisma.review.aggregate({
     where: {
       order_detail: {
         variant: {
           product_id: product_id
         }
-      }
+      },
+      is_disable: false
     },
     _avg: {
       rating: true
+    },
+    _sum: {
+      rating: true
+    },
+    _count: {
+      rating: true
     }
   })
-  console.log('new_avg_rating:', new_avg_rating)
   // update the average rating of product
-  if (new_avg_rating._avg.rating) {
+  if (new_rating_infor._avg.rating && new_rating_infor._sum.rating && new_rating_infor._count.rating) {
     await prisma.product.update({
       where: {
         id: product_id
       },
       data: {
-        avg_rating: parseFloat(new_avg_rating._avg.rating.toFixed(2))
+        avg_rating: parseFloat(new_rating_infor._avg.rating.toFixed(2)),
+        sum_rating: new_rating_infor._sum.rating,
+        count_rating: new_rating_infor._count.rating
       }
     })
   }
