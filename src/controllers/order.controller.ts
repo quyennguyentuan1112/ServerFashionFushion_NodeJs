@@ -285,18 +285,30 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
     if (checkOrder.state === ORDER_STATE.WAITING && (state === ORDER_STATE.CONFIRM || state === ORDER_STATE.CANCEL)) {
-      const record = await prisma.order.update({
-        where: {
-          id: checkOrder.id
-        },
-        data: {
-          state: state
-        }
-      })
+      
       if (state === ORDER_STATE.CANCEL) {
-        const year = dayjs(record.created_at).year()
-        const month = dayjs(record.created_at).month() + 1
+        const year = dayjs(checkOrder.created_at).year()
+        const month = dayjs(checkOrder.created_at).month() + 1
         cancelOrderService(checkOrder.id, month, year)
+        await prisma.order.update({
+          where: {
+            id: checkOrder.id
+          },
+          data: {
+            state: state,
+            cancel_at: new Date()
+          }
+        })
+      } else {
+        await prisma.order.update({
+          where: {
+            id: checkOrder.id
+          },
+          data: {
+            state: state,
+            confirm_at: new Date()
+          }
+        })
       }
     } else if (checkOrder.state === ORDER_STATE.CONFIRM && state === ORDER_STATE.SHIPPING) {
       await prisma.order.update({
@@ -304,7 +316,8 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
           id: checkOrder.id
         },
         data: {
-          state: state
+          state: state,
+          ship_at: new Date()
         }
       })
     } else if (checkOrder.state === ORDER_STATE.SHIPPING && state === ORDER_STATE.DONE) {
@@ -313,13 +326,14 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
           id: checkOrder.id
         },
         data: {
-          state: state
+          state: state,
+          done_at: new Date()
         }
       })
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS',))
   } catch (error: any) {
     next(error)
   }
@@ -354,7 +368,8 @@ export const userCancelOrder = async (req: Request, res: Response, next: NextFun
         id: order.id
       },
       data: {
-        state: ORDER_STATE.CANCEL
+        state: ORDER_STATE.CANCEL,
+        cancel_at: new Date()
       }
     })
     const year = dayjs(record.created_at).year()

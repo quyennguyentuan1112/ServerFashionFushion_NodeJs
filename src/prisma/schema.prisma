@@ -187,7 +187,8 @@ model Order {
   voucher_id               Int?
   confirm_at               DateTime?
   done_at                  DateTime?
-  shipp_at                 DateTime?
+  ship_at                  DateTime?
+  cancel_at                DateTime?
   webhook_data             Json?
   payment_link             Json?
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
