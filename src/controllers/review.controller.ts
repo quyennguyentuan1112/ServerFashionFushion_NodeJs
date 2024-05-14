@@ -44,21 +44,27 @@ export const getReview = async (req: Request, res: Response, next: NextFunction)
       take: limit ? parseInt(limit) : undefined,
       skip: page ? (parseInt(page) - 1) * (limit ? parseInt(limit) : 10) : undefined
     })
-
-    const ratingCounts: { [key: number]: number } = {
-      1: 0,
-      2: 0,
-      3: 0,
-      4: 0,
-      5: 0
+    if (product_id) {
+      const ratingCountsByProduct = await prisma.review.groupBy({
+        by: ['rating'],
+        _count: {
+          rating: true
+        },
+        where: {
+          is_disable: is_disable === 'true' ? true : is_disable === 'false' ? false : undefined,
+          order_detail: {
+            variant: {
+              product: {
+                id: parseInt(product_id)
+              }
+            }
+          }
+        }
+      })
+      return res.json(resultTemplate('SUCCESS', 'SUCCESS', { reviews, ratingCounts: ratingCountsByProduct }))
     }
 
-    reviews.forEach((review) => {
-      if (typeof review.rating === 'number' && review.rating >= 1 && review.rating <= 5) {
-        ratingCounts[review.rating]++
-      }
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { reviews, ratingCounts }))
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', { reviews }))
   } catch (error: any) {
     next(error)
   }
