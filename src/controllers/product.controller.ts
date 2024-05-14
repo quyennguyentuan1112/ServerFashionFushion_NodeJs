@@ -379,6 +379,10 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
 export const getProductDetailData = async (req: Request, res: Response, next: NextFunction) => {
   const { product_id } = req.query as IGetProductDetail
   try {
+    const count_bought = await prisma.order_detail.count({ where: { variant: { product_id: parseInt(product_id) } } })
+    const count_review = await prisma.review.count({
+      where: { is_disable: false, order_detail: { variant: { product_id: parseInt(product_id) } } }
+    })
     const productData = await prisma.product.findFirst({
       where: {
         id: parseInt(product_id)
@@ -401,7 +405,8 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
     if (!productData) {
       throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
     }
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
+
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { ...productData, count_bought, count_review }))
   } catch (error: any) {
     next(error)
   }
