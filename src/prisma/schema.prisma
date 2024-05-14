@@ -67,8 +67,6 @@ model Product {
   created_at              DateTime                  @default(now())
   category_id             Int
   avg_rating              Float                     @default(0)
-  count_rating            Int                       @default(0)
-  sum_rating              Int                       @default(0)
   analyze_product_monthly Analyze_product_monthly[]
   Fake_review_product     Fake_review_product[]
   category                Category                  @relation(fields: [category_id], references: [id])
