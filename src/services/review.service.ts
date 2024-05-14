@@ -14,24 +14,16 @@ export const updateRatingInfor = async (product_id: number) => {
     },
     _avg: {
       rating: true
-    },
-    _sum: {
-      rating: true
-    },
-    _count: {
-      rating: true
     }
   })
   // update the average rating of product
-  if (new_rating_infor._avg.rating && new_rating_infor._sum.rating && new_rating_infor._count.rating) {
+  if (new_rating_infor._avg.rating ) {
     await prisma.product.update({
       where: {
         id: product_id
       },
       data: {
-        avg_rating: parseFloat(new_rating_infor._avg.rating.toFixed(2)),
-        sum_rating: new_rating_infor._sum.rating,
-        count_rating: new_rating_infor._count.rating
+        avg_rating: parseFloat(new_rating_infor._avg.rating.toFixed(2))
       }
     })
   }
