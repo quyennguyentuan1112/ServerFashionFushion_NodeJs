@@ -81,12 +81,13 @@ export const VOUCHER_TYPE = {
 }
 
 export const VARIANT_SIZE = [
+  'XS',
   'S',
   'M',
   'L',
   'XL',
-  'XXL',
-  'XXXL',
+  '2XL',
+  '3XL',
   '35',
   '36',
   '37',
