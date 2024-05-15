@@ -326,17 +326,19 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
     if (!user) {
       throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
     }
-    const bought_cart_category =
-      await session.run(`MATCH (u:User {id: ${user.id}})-[r]->(v:Variant)<-[:HAS]-(p)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
-                                                      ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
-                                                      RETURN c.id, r.created_at
-                                                      ORDER BY r.created_at DESC LIMIT 10`)
+    const bought_cart_category = await session.run(`
+      MATCH (u:User {id: ${user.id}})-[r]->(v:Variant)<-[:HAS]-(p)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+      ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
+      RETURN c.id, r.created_at
+      ORDER BY r.created_at DESC LIMIT 10
+      `)
 
-    const viewed_wish_category =
-      await session.run(`MATCH (u:User {id: ${user.id}}) -[r]-> (p:Product)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
-                        ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
-                        RETURN c.id, r.created_at
-                        ORDER BY r.created_at DESC LIMIT 10`)
+    const viewed_wish_category = await session.run(`
+      MATCH (u:User {id: ${user.id}}) -[r]-> (p:Product)-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category)
+      ${root_category_id ? `WHERE rc.id = ${root_category_id}` : ''}
+      RETURN c.id, r.created_at
+      ORDER BY r.created_at DESC LIMIT 10
+      `)
     const viewed_wish_categories_id: { id: number; created_at: number }[] = bought_cart_category.records.map(
       (record) => ({
         id: record.get('c.id'),
@@ -388,6 +390,168 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
       skip: (page - 1) * limit,
       take: limit
     })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', products))
+  } catch (error: any) {
+    next(error)
+  }
+}
+
+export const getRecommendProductFromOtherUser = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user
+    const query = req.query as IGetRecommendProductFromUser
+    const page = query.page ? parseInt(query.page) : 1
+    const limit = query.limit ? parseInt(query.limit) : 10
+    const root_category_id = query.root_category_id ? parseInt(query.root_category_id) : undefined
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'UNAUTHORIZED')
+    }
+    // Mối quan hệ giữa cùng mua một sản phẩm  người kia mua một sản phẩm khác mà người kia chưa mua
+    const bought_products_id_neo4j = await session.run(`
+    MATCH (u1:User {id: ${user.id}})-[:BOUGHT]->(v:Variant)
+    MATCH (v)<-[:HAS]-(p1:Product)
+    MATCH (u_other:User)-[:BOUGHT]->()<-[:HAS]-(p1:Product)
+    WHERE u_other.id <> ${user.id}
+    WITH u_other, COLLECT(DISTINCT p1) AS products1
+    MATCH (u_other)-[:BOUGHT]->(:Variant)<-[:HAS]-(p2:Product)${root_category_id ? `-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category {id:${root_category_id}})` : ''}
+    WHERE NOT p2 IN products1
+    RETURN p2.id
+    LIMIT 10
+    `)
+
+    // Mối quan hệ giữa cùng mua một sản phẩm và trong giỏ hàng của người kia mà người kia chưa mua
+    const cart_products_id_neo4j = await session.run(`
+    MATCH (u1:User {id: ${user.id}})-[:BOUGHT]->(v:Variant)
+    MATCH (v)<-[:HAS]-(p1:Product)
+    MATCH (u_other:User)-[:BOUGHT]->()<-[:HAS]-(p1:Product)
+    WHERE u_other.id <> ${user.id}
+    WITH u_other, COLLECT(DISTINCT p1) AS products1
+    MATCH (u_other)-[:IN_CART]->(:Variant)<-[:HAS]-(p2:Product)${root_category_id ? `-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category {id:${root_category_id}})` : ''}
+    WHERE NOT p2 IN products1
+    RETURN p2.id
+    LIMIT 10
+    `)
+
+    // Mối quan hệ giữa cùng mua một sản phẩm và người còn lại đã xem một sản phẩm khác
+    const viewed_products_id_neo4j = await session.run(`
+    MATCH (u1:User {id: ${user.id}})-[:BOUGHT]->(v:Variant)
+    MATCH (v)<-[:HAS]-(p1:Product)
+    MATCH (u_other:User)-[:BOUGHT]->()<-[:HAS]-(p1:Product)
+    WHERE u_other.id <> ${user.id}
+    WITH u_other, COLLECT(DISTINCT p1) AS products1
+    MATCH (u_other)-[:VIEWED]->(p2:Product)${root_category_id ? `-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category {id:${root_category_id}})` : ''}
+    WHERE NOT p2 IN products1
+    RETURN p2.id
+    LIMIT 10
+    `)
+    const liked_products_id_neo4j = await session.run(`
+    MATCH (u1:User {id: ${user.id}})-[:BOUGHT]->(v:Variant)
+    MATCH (v)<-[:HAS]-(p1:Product)
+    MATCH (u_other:User)-[:BOUGHT]->()<-[:HAS]-(p1:Product)
+    WHERE u_other.id <> ${user.id}
+    WITH u_other, COLLECT(DISTINCT p1) AS products1
+    MATCH (u_other)-[:IN_WISH]->(p2:Product)${root_category_id ? `-[:IS_IN]->(c:Category)-[:HAS_PARENT]->()-[:HAS_PARENT]->(rc:Category {id:${root_category_id}})` : ''}
+    WHERE NOT p2 IN products1
+    RETURN p2.id
+    LIMIT 10
+    `)
+
+    const bought_products_id: number[] = bought_products_id_neo4j.records.map((record) => record.get('p2.id'))
+    const cart_products_id: number[] = cart_products_id_neo4j.records.map((record) => record.get('p2.id'))
+    const viewed_products_id: number[] = viewed_products_id_neo4j.records.map((record) => record.get('p2.id'))
+    const liked_products_id: number[] = liked_products_id_neo4j.records.map((record) => record.get('p2.id'))
+
+    // Tạo một đối tượng để lưu trữ id sản phẩm và trọng số tương ứng
+    const productWeights: { [id: number]: number } = {}
+
+    // Hàm để thêm trọng số cho mỗi sản phẩm trong danh sách
+    const addWeight = (products: number[], weight: number) => {
+      products.forEach((id) => {
+        if (productWeights[id]) {
+          productWeights[id] += weight
+        } else {
+          productWeights[id] = weight
+        }
+      })
+    }
+
+    // Thêm trọng số cho mỗi danh sách sản phẩm
+    addWeight(bought_products_id, 50)
+    addWeight(cart_products_id, 20)
+    addWeight(viewed_products_id, 10)
+    addWeight(liked_products_id, 20)
+
+    // Tạo một mảng chứa tất cả các id sản phẩm, không có trùng lặp
+    const allProducts = Array.from(
+      new Set([...bought_products_id, ...cart_products_id, ...viewed_products_id, ...liked_products_id])
+    )
+
+    // Sắp xếp mảng sản phẩm dựa trên trọng số
+    const sortedProducts = allProducts.sort((a, b) => productWeights[b] - productWeights[a])
+
+    // Bây giờ, sortedProducts chứa id sản phẩm được sắp xếp theo trọng số
+    const products = await prisma.product.findMany({
+      select: {
+        id: true,
+        name: true,
+        product_image: {
+          select: {
+            image: true,
+            color_id: true
+          },
+          take: 1
+        },
+        variants: {
+          take: 1
+        }
+      },
+      where: {
+        id: {
+          in: sortedProducts
+        }
+      },
+      skip: (page - 1) * limit,
+      take: limit
+    })
+    if (products.length < 10) {
+      const top_bought_products_id = await prisma.analyze_product_monthly.groupBy({
+        by: ['product_id'],
+        _count: {
+          product_id: true
+        },
+        where: {
+          product_id: {
+            notIn: sortedProducts
+          }
+        },
+        orderBy: { _count: { product_id: 'desc' } }
+      })
+      for (let i = 0; i < top_bought_products_id.length; i++) {
+        const products_other = await prisma.product.findFirst({
+          select: {
+            id: true,
+            name: true,
+            product_image: {
+              select: {
+                image: true,
+                color_id: true
+              },
+              take: 1
+            },
+            variants: {
+              take: 1
+            }
+          },
+          where: {
+            id: top_bought_products_id[i].product_id
+          },
+          take: limit
+        })
+        if (products_other) {
+          products.push(products_other)
+        }
+      }
+    }
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)

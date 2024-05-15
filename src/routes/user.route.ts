@@ -1,3 +1,4 @@
+import { getRecommendProductFromOtherUser } from './../controllers/neo4j.controller'
 import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
 import { validateUser } from '@/middlewares/user.middleware'
@@ -110,6 +111,11 @@ const UserRoute = (app: Express) => {
     '/recommendbyuser',
     validate({ part: 'query', schema: getRecommendProductFromUserSchema }),
     getRecommendProductFromUser
+  )
+  router.get(
+    '/recommendbyotheruser',
+    validate({ part: 'query', schema: getRecommendProductFromUserSchema }),
+    getRecommendProductFromOtherUser
   )
   return app.use('/user', router)
 }
