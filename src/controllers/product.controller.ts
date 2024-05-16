@@ -9,19 +9,13 @@ import {
   IUpdateVariant,
   ICreateVariantImage
 } from '@/schema/product.schema'
-
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
 import { VARIANT_SIZE } from '@/config/constants'
 import { AppError } from '@/config/appError'
 import { session } from '@/neo4j/configDbNeo4j'
 import { deleteImage } from '@/services/s3.service'
-import {
-  deleteFilesImageService,
-  getProductService,
-  searchByImageBase64,
-  uploadFilesImageService
-} from '@/services/product.service'
+import { deleteFilesImageService, getProductService, uploadFilesImageService } from '@/services/product.service'
 
 export const createProduct = async (req: Request, res: Response, next: NextFunction) => {
   const data: ICreateProduct = req.body
@@ -382,73 +376,13 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
   }
 }
 
-export const searchByImage = async (req: Request, res: Response, next: NextFunction) => {
-  const file = req.file
-  try {
-    if (!file) {
-      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
-    }
-    if (!file.buffer) {
-      return res.status(400).send('Invalid file')
-    }
-    const base64Image = file.buffer.toString('base64')
-    console.log(base64Image)
-    const images_id: string[] = await searchByImageBase64(base64Image)
-    if (images_id.length == 0) {
-      res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', []))
-    }
-    const new_images_id = images_id.map((str) => parseInt(str))
-
-    const productsMap = new Map<number, any>()
-
-    await Promise.all(
-      new_images_id.map(async (image_id) => {
-        const product = await prisma.product.findFirst({
-          where: {
-            product_image: {
-              some: {
-                id: image_id
-              }
-            }
-          },
-          select: {
-            name: true,
-            avg_rating: true,
-            id: true,
-            product_image: {
-              where: {
-                id: image_id
-              }
-            },
-            variants: {
-              select: {
-                price_export: true,
-                price_sale: true
-              },
-              take: 1
-            }
-          }
-        })
-
-        if (product) {
-          if (product && !productsMap.has(product.id)) {
-            productsMap.set(product.id, { ...product, product_image: [product.product_image[0]] })
-          }
-        }
-      })
-    )
-
-    const productsWithImages = Array.from(productsMap.values())
-
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productsWithImages))
-  } catch (error: any) {
-    next(error)
-  }
-}
-
 export const getProductDetailData = async (req: Request, res: Response, next: NextFunction) => {
   const { product_id } = req.query as IGetProductDetail
   try {
+    const count_bought = await prisma.order_detail.count({ where: { variant: { product_id: parseInt(product_id) } } })
+    const count_review = await prisma.review.count({
+      where: { is_disable: false, order_detail: { variant: { product_id: parseInt(product_id) } } }
+    })
     const productData = await prisma.product.findFirst({
       where: {
         id: parseInt(product_id)
@@ -471,43 +405,8 @@ export const getProductDetailData = async (req: Request, res: Response, next: Ne
     if (!productData) {
       throw new AppError('NOT_FOUND', 'PRODUCT_NOT_EXISTED')
     }
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productData))
-  } catch (error: any) {
-    next(error)
-  }
-}
 
-export const getProductDetailReview = async (req: Request, res: Response, next: NextFunction) => {
-  const { product_id, star } = req.query as IGetProductDetail
-
-  try {
-    const productReview = await prisma.review.findMany({
-      where: {
-        order_detail: {
-          variant: {
-            product_id: parseInt(product_id)
-          }
-        },
-        rating: star ? parseInt(star) : undefined
-      },
-      orderBy: [
-        {
-          created_at: 'desc'
-        },
-        {
-          rating: 'desc'
-        }
-      ],
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true
-          }
-        }
-      }
-    })
-    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', productReview))
+    res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', { ...productData, count_bought, count_review }))
   } catch (error: any) {
     next(error)
   }

@@ -1,7 +1,6 @@
 import { uploadImage } from './../services/s3.service'
 import express, { Express } from 'express'
 import validate from '@/middlewares/validate.middleware'
-import multer from 'multer'
 import {
   createProductSchema,
   createVariantSchema,
@@ -23,15 +22,12 @@ import {
   deleteVariantImage,
   getColor,
   getProductDetailData,
-  getProductDetailReview,
   getProducts,
   getVariant,
-  searchByImage,
   updateProduct,
   updateVariant
 } from '@/controllers/product.controller'
 const router = express.Router()
-const upload = multer({ storage: multer.memoryStorage() })
 
 const ProductRoute = (app: Express) => {
   router.post('/', validate({ schema: createProductSchema, part: 'body' }), createProduct)
@@ -54,11 +50,9 @@ const ProductRoute = (app: Express) => {
     createVariantImage
   )
   router.delete('/variant/image', validate({ schema: deleteVariantImageSchema, part: 'query' }), deleteVariantImage)
-  router.post('/search-by-image', upload.single('image'), searchByImage)
 
   router.post('/filter', validate({ schema: getProductSchema, part: 'body' }), getProducts)
   router.get('/detail', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailData)
-  router.get('/review', validate({ schema: getProductDetailSchema, part: 'query' }), getProductDetailReview)
   router.get('/color', getColor)
   return app.use('/product', router)
 }

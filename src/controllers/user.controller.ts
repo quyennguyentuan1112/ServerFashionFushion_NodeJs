@@ -10,10 +10,10 @@ import {
   IUpdateRecipientInformation,
   IRemoveRecipientInformation,
   IUpdateUserInformation,
-  IResetPassword,
   IGetOtpForgotPassword,
   IVerifyOtpCode,
-  IResetPasswordForgot
+  IResetPasswordForgot,
+  IChangePassword
 } from '@/schema/user.schema'
 import prisma from '@/libs/prisma'
 import { resultTemplate } from '@/utils/result-template'
@@ -374,17 +374,26 @@ export const getOtpForgotPassword = async (req: Request, res: Response, next: Ne
   }
 }
 
-export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
+export const changePassword = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user
-  const { newPassword } = req.body as IResetPassword
+  const { newPassword, oldPassword } = req.body as IChangePassword
   try {
-    if (!user) {
+    const userPassword = await prisma.user.findFirst({
+      where: {
+        id: user?.id
+      }
+    })
+    if (!userPassword) {
       throw new AppError('NOT_FOUND', 'USER_NOT_FOUND')
+    }
+    const isPassword = await compare(oldPassword, userPassword.password || '')
+    if (!isPassword) {
+      throw new AppError('BAD_REQUEST', 'INCORRECT_PASSWORD')
     }
     const hashedPw = await hash(newPassword, 12)
     const newUserInfor = await prisma.user.update({
       where: {
-        id: user.id
+        id: userPassword.id
       },
       data: {
         password: hashedPw,
@@ -446,7 +455,6 @@ export const resetPasswordForgot = async (req: Request, res: Response, next: Nex
         id: userInfor.id
       },
       data: {
-        
         password: hashedPw,
         otp_code: null,
         otp_expired_at: null,

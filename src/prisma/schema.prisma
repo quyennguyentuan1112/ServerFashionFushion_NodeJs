@@ -94,6 +94,8 @@ model Voucher {
   product_apply_voucher  Product_apply_voucher[]
   user_own_voucher       User_own_voucher[]
   variant_apply_voucher  Variant_apply_voucher[]
+
+  @@index([id, expired_at, remaining_quantity, type, used_quantity])
 }
 
 model User_own_voucher {
@@ -187,7 +189,8 @@ model Order {
   voucher_id               Int?
   confirm_at               DateTime?
   done_at                  DateTime?
-  shipp_at                 DateTime?
+  ship_at                  DateTime?
+  cancel_at                DateTime?
   webhook_data             Json?
   payment_link             Json?
   payment_method           Payment_method        @relation(fields: [payment_method_id], references: [id])
@@ -196,7 +199,7 @@ model Order {
   voucher                  Voucher?              @relation(fields: [voucher_id], references: [id])
   order_detail             Order_detail[]
 
-  @@index([recipient_information_id, created_at(sort: Desc)])
+  @@index([id, recipient_information_id, state, created_at(sort: Desc)])
 }
 
 model Order_detail {
@@ -208,6 +211,8 @@ model Order_detail {
   order      Order    @relation(fields: [order_id], references: [id])
   variant    Variant  @relation(fields: [variant_id], references: [id])
   review     Review[]
+
+  @@index([id, variant_id, order_id])
 }
 
 model Review {
@@ -221,6 +226,8 @@ model Review {
   is_disable      Boolean      @default(false)
   order_detail    Order_detail @relation(fields: [order_detail_id], references: [id])
   user            User         @relation(fields: [user_id], references: [id])
+
+  @@index([id, rating, user_id, is_disable, created_at, order_detail_id])
 }
 
 model Category_apply_voucher {
@@ -229,6 +236,8 @@ model Category_apply_voucher {
   voucher_id  Int
   category    Category @relation(fields: [category_id], references: [id])
   voucher     Voucher  @relation(fields: [voucher_id], references: [id])
+
+  @@index([id, category_id, voucher_id])
 }
 
 model Product_apply_voucher {
@@ -237,6 +246,8 @@ model Product_apply_voucher {
   voucher_id Int
   product    Product @relation(fields: [product_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
+
+  @@index([id, product_id, voucher_id])
 }
 
 model Variant_apply_voucher {
@@ -245,6 +256,8 @@ model Variant_apply_voucher {
   voucher_id Int
   variant    Variant @relation(fields: [variant_id], references: [id])
   voucher    Voucher @relation(fields: [voucher_id], references: [id])
+
+  @@index([id, variant_id, voucher_id])
 }
 
 model Analyze_product_monthly {
