@@ -24,7 +24,7 @@ const router = express.Router()
 
 const StaffRoute = (app: Express) => {
   router.post('/login', validate({ schema: staffLoginSchema, part: 'body' }), staffLogin)
-  //   router.use(validateAdmin)
+  router.use(validateAdmin)
   router.post('/create', validate({ schema: createStaffSchema, part: 'body' }), createStaff)
   router.delete('/user', validate({ schema: deleteUserSchema, part: 'query' }), deleteUser)
   router.get('/', getAllStaff)

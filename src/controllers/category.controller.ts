@@ -97,6 +97,32 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
     if (checkExistedCategory) {
       throw new AppError('BAD_REQUEST', 'CATEGORY_EXISTED')
     }
+
+    //check parent category exist?
+    if (parent_category_id) {
+      const checkParentCategory = await prisma.category.findFirst({
+        where: {
+          id: parent_category_id
+        }
+      })
+      if (!checkParentCategory) {
+        throw new AppError('BAD_REQUEST', 'PARENT_CATEGORY_NOT_FOUND')
+      }
+    }
+    // check child category valid?
+    if (child_categories_id) {
+      const checkChildCategories = await prisma.category.findMany({
+        where: {
+          id: {
+            in: child_categories_id.map((id) => parseInt(id))
+          }
+        }
+      })
+      if (checkChildCategories.length !== child_categories_id.length) {
+        throw new AppError("BAD_REQUEST", "CHILD_CATEGORY_NOT_FOUND")
+      }
+    }
+
     const category = await prisma.category.create({
       data: {
         name,
