@@ -49,6 +49,46 @@ export const createVoucher = async (req: Request, res: Response, next: NextFunct
     ) {
       throw new AppError('BAD_REQUEST', 'RANGE_LIST_AND_TYPE_UNLIKE')
     }
+
+    // Check if the list of products passed is valid
+    if ('categories_id' in createInfo) {
+      const categories = await prisma.category.findMany({
+        where: {
+          id: {
+            in: createInfo.categories_id
+          }
+        }
+      })
+
+      if (categories.length != createInfo.categories_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_CATEGORY_LIST')
+      }
+    } else if ('products_id' in createInfo) {
+      const products = await prisma.product.findMany({
+        where: {
+          id: {
+            in: createInfo.products_id
+          }
+        }
+      })
+
+      if (products.length != createInfo.products_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_PRODUCT_LIST')
+      }
+    } else if ('variants_id' in createInfo) {
+      const variants = await prisma.variant.findMany({
+        where: {
+          id: {
+            in: createInfo.variants_id
+          }
+        }
+      })
+
+      if (variants.length != createInfo.variants_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_LIST')
+      }
+    }
+
     const newVoucher = await prisma.voucher.create({
       data: {
         name: createInfo.name,
@@ -170,33 +210,35 @@ export const deleteVoucher = async (req: Request, res: Response, next: NextFunct
         variant_apply_voucher: true
       }
     })
-    if (voucher) {
-      if (voucher.type == VOUCHER_TYPE.CATEGORY) {
-        await prisma.category_apply_voucher.deleteMany({
-          where: {
-            voucher_id: parseInt(voucher_id)
-          }
-        })
-      } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
-        await prisma.product_apply_voucher.deleteMany({
-          where: {
-            voucher_id: parseInt(voucher_id)
-          }
-        })
-      } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
-        await prisma.variant_apply_voucher.deleteMany({
-          where: {
-            voucher_id: parseInt(voucher_id)
-          }
-        })
-      }
+    if (!voucher) {
+      throw new AppError('BAD_REQUEST', 'VOUCHER_NOT_FOUND')
     }
+    if (voucher.type == VOUCHER_TYPE.CATEGORY) {
+      await prisma.category_apply_voucher.deleteMany({
+        where: {
+          voucher_id: parseInt(voucher_id)
+        }
+      })
+    } else if (voucher.type == VOUCHER_TYPE.PRODUCT) {
+      await prisma.product_apply_voucher.deleteMany({
+        where: {
+          voucher_id: parseInt(voucher_id)
+        }
+      })
+    } else if (voucher.type == VOUCHER_TYPE.VARIANT) {
+      await prisma.variant_apply_voucher.deleteMany({
+        where: {
+          voucher_id: parseInt(voucher_id)
+        }
+      })
+    }
+
     await prisma.order.updateMany({
       where: {
         voucher_id: parseInt(voucher_id)
       },
       data: {
-        voucher_id: 0
+        voucher_id: null
       }
     })
     await prisma.user_own_voucher.deleteMany({
@@ -280,6 +322,47 @@ export const updateVoucherRange = async (req: Request, res: Response, next: Next
     ) {
       throw new AppError('BAD_REQUEST', 'RANGE_LIST_AND_TYPE_UNLIKE')
     }
+
+    // Check if the list of products passed is valid
+    if ('categories_id' in newVoucherRange) {
+      const categories = await prisma.category.findMany({
+        where: {
+          id: {
+            in: newVoucherRange.categories_id
+          }
+        }
+      })
+
+      if (categories.length != newVoucherRange.categories_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_CATEGORY_LIST')
+      }
+    } else if ('products_id' in newVoucherRange) {
+      const products = await prisma.product.findMany({
+        where: {
+          id: {
+            in: newVoucherRange.products_id
+          }
+        }
+      })
+
+      if (products.length != newVoucherRange.products_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_PRODUCT_LIST')
+      }
+    } else if ('variants_id' in newVoucherRange) {
+      const variants = await prisma.variant.findMany({
+        where: {
+          id: {
+            in: newVoucherRange.variants_id
+          }
+        }
+      })
+
+      if (variants.length != newVoucherRange.variants_id.length) {
+        throw new AppError('BAD_REQUEST', 'INVALID_VARIANT_LIST')
+      }
+    }
+
+
     // dalete data range
     if (voucher.type == VOUCHER_TYPE.CATEGORY) {
       await prisma.category_apply_voucher.deleteMany({

@@ -83,6 +83,27 @@ export const deleteUser = async (req: Request, res: Response, next: NextFunction
     if (!user) {
       throw new AppError('BAD_REQUEST', 'USER_NOT_FOUND')
     }
+
+    const orders = await prisma.order.findFirst({
+      where: {
+        recipient_information: {
+          user_id: parseInt(user_id)
+        }
+      }
+    })
+    if (orders) {
+      throw new AppError('BAD_REQUEST', 'USER_HAS_ORDER')
+    }
+    await prisma.user_own_voucher.deleteMany({
+      where: {
+        user_id: parseInt(user_id)
+      }
+    })
+    await prisma.recipient_information.deleteMany({
+      where: {
+        user_id: parseInt(user_id)
+      }
+    })
     await prisma.user.delete({
       where: {
         id: parseInt(user_id)
@@ -155,6 +176,9 @@ export const getRevenue = async (req: Request, res: Response, next: NextFunction
     } else if (mode == 'ADVANCED' && startDateInput && endDateInput) {
       startDate = dayjs.unix(parseInt(startDateInput)).toDate()
       endDate = dayjs.unix(parseInt(endDateInput)).toDate()
+      if (startDate > endDate) {
+        throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+      }
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }

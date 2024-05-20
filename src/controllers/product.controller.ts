@@ -213,21 +213,24 @@ export const createVariant = async (req: Request, res: Response, next: NextFunct
       'MERGE (v:Variant {id: $variant_id, quantity: $quantity}) WITH v MATCH (p:Product {id: $product_id}) MERGE (p)-[:HAS]->(v) ',
       { variant_id: variant.id, quantity: variant.remain_quantity, product_id: variant.product_id }
     )
-    await Promise.all(
-      file.map(async (item) => {
-        const image = await prisma.product_image.create({
-          data: {
-            image: item.location,
-            color_id: variant.color_id,
-            product_id: variant.product_id
-          }
+    
+    if (file.length > 0) {
+      await Promise.all(
+        file.map(async (item) => {
+          const image = await prisma.product_image.create({
+            data: {
+              image: item.location,
+              color_id: variant.color_id,
+              product_id: variant.product_id
+            }
+          })
+          images_id.push(image.id.toString())
+          locations.push(item.location)
         })
-        images_id.push(image.id.toString())
-        locations.push(item.location)
-      })
-    )
+      )
 
-    await uploadFilesImageService(images_id, locations)
+      await uploadFilesImageService(images_id, locations)
+    }
 
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
@@ -292,6 +295,18 @@ export const deleteVariant = async (req: Request, res: Response, next: NextFunct
     if (!variant) {
       throw new AppError('NOT_FOUND', 'VARIANT_NOT_EXISTED')
     }
+
+    //check order detail exist ??
+    const checkOrder = await prisma.order_detail.findFirst({
+      where: {
+        variant_id: id
+      }
+    })
+
+    if (checkOrder) {
+      throw new AppError('BAD_REQUEST', 'VARIANT_HAS_ORDER')
+    }
+
     await prisma.variant.delete({ where: { id } })
     await session.run('MATCH (v:Variant {id: $id}) DETACH DELETE v', { id })
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
