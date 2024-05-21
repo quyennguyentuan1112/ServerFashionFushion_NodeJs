@@ -141,11 +141,17 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
   const file = req.file as Express.MulterS3.File
 
   try {
+    if (parent_category_id && parseInt(parent_category_id) === parseInt(category_id)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
     const category = await prisma.category.findFirst({
       where: {
         id: parseInt(category_id)
       }
     })
+    if (parent_category_id && parseInt(parent_category_id) === parseInt(category_id)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
     if (!category) {
       throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
