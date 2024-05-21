@@ -30,6 +30,9 @@ export const getOrderWithStateServiceForUser = async ({
       id: true,
       amount: true,
       created_at: true,
+      payment_method: true,
+      payment_link: true,
+      transaction_at: true,
       order_detail: {
         select: {
           quantity: true,

@@ -97,6 +97,32 @@ export const addCategory = async (req: Request, res: Response, next: NextFunctio
     if (checkExistedCategory) {
       throw new AppError('BAD_REQUEST', 'CATEGORY_EXISTED')
     }
+
+    //check parent category exist?
+    if (parent_category_id) {
+      const checkParentCategory = await prisma.category.findFirst({
+        where: {
+          id: parent_category_id
+        }
+      })
+      if (!checkParentCategory) {
+        throw new AppError('BAD_REQUEST', 'PARENT_CATEGORY_NOT_FOUND')
+      }
+    }
+    // check child category valid?
+    if (child_categories_id) {
+      const checkChildCategories = await prisma.category.findMany({
+        where: {
+          id: {
+            in: child_categories_id.map((id) => parseInt(id))
+          }
+        }
+      })
+      if (checkChildCategories.length !== child_categories_id.length) {
+        throw new AppError("BAD_REQUEST", "CHILD_CATEGORY_NOT_FOUND")
+      }
+    }
+
     const category = await prisma.category.create({
       data: {
         name,
@@ -141,11 +167,17 @@ export const updateCategory = async (req: Request, res: Response, next: NextFunc
   const file = req.file as Express.MulterS3.File
 
   try {
+    if (parent_category_id && parseInt(parent_category_id) === parseInt(category_id)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
     const category = await prisma.category.findFirst({
       where: {
         id: parseInt(category_id)
       }
     })
+    if (parent_category_id && parseInt(parent_category_id) === parseInt(category_id)) {
+      throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
+    }
     if (!category) {
       throw new AppError('NOT_FOUND', 'NOT_FOUND')
     }
