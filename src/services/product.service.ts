@@ -12,8 +12,8 @@ export const uploadFilesImageService = async (imagesId: string[], locations: str
 }
 
 export const deleteFilesImageService = async (image_id: string) => {
-  const response = await axios.post(`${process.env.FASTAPI_BACKEND_URL}/delete/`, {
-    id: image_id
+  const response = await axios.delete(`${process.env.FASTAPI_BACKEND_URL}/delete/`, {
+    params: { id: image_id }
   })
   return response
 }

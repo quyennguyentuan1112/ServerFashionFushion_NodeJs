@@ -60,7 +60,14 @@ export const MESSAGE = {
   GOOGLE_TOKEN_REQUIRED: 'Google token required',
   GOOGLE_TOKEN_INVALID: 'Google token invalid',
   PRODUCT_HAS_ORDER: 'Product has order',
-  ORDER_CAN_NOT_CANCEL: 'Order can not cancel'
+  ORDER_CAN_NOT_CANCEL: 'Order can not cancel',
+  USER_HAS_ORDER: 'User has order',
+  VARIANT_HAS_ORDER: 'Variant has order',
+  INVALID_CATEGORY_LIST: 'Invalid category list',
+  INVALID_PRODUCT_LIST: 'Invalid product list',
+  INVALID_VARIANT_LIST: 'Invalid variant list',
+  PARENT_CATEGORY_NOT_FOUND: 'Parent category not found',
+  CHILD_CATEGORY_NOT_FOUND: 'Child category not found'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE
