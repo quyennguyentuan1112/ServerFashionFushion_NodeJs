@@ -12,6 +12,7 @@ import {
   IUpdateToCart
 } from '@/schema/neo4j.schema'
 import { resultTemplate } from '@/utils/result-template'
+import { Product } from '@prisma/client'
 import dayjs from 'dayjs'
 import { NextFunction, Request, Response } from 'express'
 
@@ -339,6 +340,7 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
       RETURN c.id, r.created_at
       ORDER BY r.created_at DESC LIMIT 10
       `)
+
     const viewed_wish_categories_id: { id: number; created_at: number }[] = bought_cart_category.records.map(
       (record) => ({
         id: record.get('c.id'),
@@ -356,7 +358,7 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
     const mergedList = [...viewed_wish_categories_id, ...bought_cart_categories_id]
 
     // Sort by created_at
-    // mergedList.sort((a, b) => b.created_at - a.created_at)
+    mergedList.sort((a, b) => b.created_at - a.created_at)
 
     const filterList: { id: number; created_at: number }[] = []
     // Filter distinct items based on id with highest created_at
@@ -366,30 +368,32 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
       }
     }
     const categories_id = filterList.map((item) => item.id)
-
-    const products = await prisma.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            image: true,
-            color_id: true
+    const products: any[] = []
+    for (let i = 0; i < categories_id.length; i++) {
+      const productsData = await prisma.product.findMany({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            },
+            take: 1
           },
-          take: 1
+          variants: {
+            take: 1
+          }
         },
-        variants: {
-          take: 1
-        }
-      },
-      where: {
-        category_id: {
-          in: categories_id
-        }
-      },
-      skip: (page - 1) * limit,
-      take: limit
-    })
+        where: {
+          category_id: categories_id[i]
+        },
+        skip: (page - 1) * limit,
+        take: limit
+      })
+      products.push(...productsData)
+    }
+
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)
