@@ -172,6 +172,17 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
     if (checkReview) {
       throw new AppError('BAD_REQUEST', 'REVIEW_EXISTED')
     }
+    const review = await prisma.review.create({
+      data: {
+        content: content || null,
+        rating: rating,
+        is_disable: false,
+        order_detail_id: order_detail_id,
+        user_id: user.id,
+        image: files.length > 0 ? files[0].location : null
+      }
+    })
+
     const reviewOtherThread = async () => {
       try {
         let is_disable: boolean | string = false
@@ -180,17 +191,16 @@ export const createReview = async (req: Request, res: Response, next: NextFuncti
           if (content) {
             is_disable = await validateContentReview(content)
           }
-          const review = await prisma.review.create({
-            data: {
-              content: content || null,
-              rating: rating,
-              is_disable: is_disable as boolean,
-              order_detail_id: order_detail_id,
-              user_id: user.id,
-              image: files.length > 0 ? files[0].location : null
-            }
-          })
-
+          if (is_disable as Boolean) {
+            await prisma.review.update({
+              where: {
+                id: review.id
+              },
+              data: {
+                is_disable: true
+              }
+            })
+          }
           //update avg_Rating in product
           const product = await prisma.product.findFirst({
             where: {
@@ -274,7 +284,7 @@ export const deleteReview = async (req: Request, res: Response, next: NextFuncti
 }
 
 export const adminUpdateReview = async (req: Request, res: Response, next: NextFunction) => {
-  const {review_id, is_disable} = req.body as IAdminUpdateReview
+  const { review_id, is_disable } = req.body as IAdminUpdateReview
   try {
     const review = await prisma.review.findFirst({
       where: {
@@ -306,7 +316,7 @@ export const adminUpdateReview = async (req: Request, res: Response, next: NextF
       })
 
       updateRatingInfor(new_review.order_detail.variant.product_id)
-      
+
       return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', new_review))
     }
     return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', review))
