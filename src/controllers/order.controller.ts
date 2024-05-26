@@ -90,24 +90,33 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       })
     }
 
-    const paymentLink = await payos.createPaymentLink({
-      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
-      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
-      orderCode: Number((new Date().getTime() / 1000).toFixed(0)),
-      amount: orderInfomation.amount,
-      description: `Thanh toán đơn hàng`
-    })
     // create Order
     const newOrder = await prisma.order.create({
       data: {
         state: ORDER_STATE.WAITING,
         description: orderInfomation.description || null,
         amount: orderInfomation.amount,
-        payment_link: paymentLink,
         voucher_id: orderInfomation.voucher_id || null,
         recipient_information_id: orderInfomation.recipient_information_id,
         shipping_method_id: orderInfomation.shipping_method_id,
-        payment_method_id: orderInfomation.payment_method_id
+        payment_method_id: orderInfomation.payment_method_id,
+        created_at: new Date()
+      }
+    })
+
+    const paymentLink = await payos.createPaymentLink({
+      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      orderCode: newOrder.id,
+      amount: orderInfomation.amount,
+      description: `Thanh toán đơn hàng`
+    })
+    prisma.order.update({
+      where: {
+        id: newOrder.id
+      },
+      data: {
+        payment_link: paymentLink
       }
     })
     //create orderDetail and update variant quantity
@@ -313,15 +322,28 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
         }
       })
     } else if (checkOrder.state === ORDER_STATE.SHIPPING && state === ORDER_STATE.DONE) {
-      await prisma.order.update({
-        where: {
-          id: checkOrder.id
-        },
-        data: {
-          state: state,
-          done_at: new Date()
-        }
-      })
+      if (checkOrder.payment_method_id == 1) {
+        await prisma.order.update({
+          where: {
+            id: checkOrder.id
+          },
+          data: {
+            state: state,
+            done_at: new Date(),
+            transaction_at: new Date()
+          }
+        })
+      } else {
+        await prisma.order.update({
+          where: {
+            id: checkOrder.id
+          },
+          data: {
+            state: state,
+            done_at: new Date()
+          }
+        })
+      }
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
