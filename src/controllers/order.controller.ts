@@ -111,7 +111,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       amount: orderInfomation.amount,
       description: `Thanh toán đơn hàng`
     })
-    prisma.order.update({
+    const updateOrder = await prisma.order.update({
       where: {
         id: newOrder.id
       },
@@ -159,7 +159,7 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
 
     createOrderService(orderInfomation.variant_order)
 
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newOrder))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', updateOrder))
   } catch (error: any) {
     console.log(error)
     next(error)
