@@ -12,6 +12,7 @@ import {
   IUpdateToCart
 } from '@/schema/neo4j.schema'
 import { resultTemplate } from '@/utils/result-template'
+import { Product } from '@prisma/client'
 import dayjs from 'dayjs'
 import { NextFunction, Request, Response } from 'express'
 
@@ -339,6 +340,7 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
       RETURN c.id, r.created_at
       ORDER BY r.created_at DESC LIMIT 10
       `)
+
     const viewed_wish_categories_id: { id: number; created_at: number }[] = bought_cart_category.records.map(
       (record) => ({
         id: record.get('c.id'),
@@ -356,7 +358,7 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
     const mergedList = [...viewed_wish_categories_id, ...bought_cart_categories_id]
 
     // Sort by created_at
-    // mergedList.sort((a, b) => b.created_at - a.created_at)
+    mergedList.sort((a, b) => b.created_at - a.created_at)
 
     const filterList: { id: number; created_at: number }[] = []
     // Filter distinct items based on id with highest created_at
@@ -366,30 +368,32 @@ export const getRecommendProductFromUser = async (req: Request, res: Response, n
       }
     }
     const categories_id = filterList.map((item) => item.id)
-
-    const products = await prisma.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            image: true,
-            color_id: true
+    const products: any[] = []
+    for (let i = 0; i < categories_id.length; i++) {
+      const productsData = await prisma.product.findMany({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            },
+            take: 1
           },
-          take: 1
+          variants: {
+            take: 1
+          }
         },
-        variants: {
-          take: 1
-        }
-      },
-      where: {
-        category_id: {
-          in: categories_id
-        }
-      },
-      skip: (page - 1) * limit,
-      take: limit
-    })
+        where: {
+          category_id: categories_id[i]
+        },
+        skip: (page - 1) * limit,
+        take: limit
+      })
+      products.push(...productsData)
+    }
+
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', products))
   } catch (error: any) {
     next(error)
@@ -460,7 +464,6 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
     const cart_products_id: number[] = cart_products_id_neo4j.records.map((record) => record.get('p2.id'))
     const viewed_products_id: number[] = viewed_products_id_neo4j.records.map((record) => record.get('p2.id'))
     const liked_products_id: number[] = liked_products_id_neo4j.records.map((record) => record.get('p2.id'))
-
     // Tạo một đối tượng để lưu trữ id sản phẩm và trọng số tương ứng
     const productWeights: { [id: number]: number } = {}
 
@@ -488,31 +491,33 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
 
     // Sắp xếp mảng sản phẩm dựa trên trọng số
     const sortedProducts = allProducts.sort((a, b) => productWeights[b] - productWeights[a])
-
+    const products: any[] = []
     // Bây giờ, sortedProducts chứa id sản phẩm được sắp xếp theo trọng số
-    const products = await prisma.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            image: true,
-            color_id: true
+
+    for (let i = 0; i < sortedProducts.length && i < limit; i++) {
+      const products_other = await prisma.product.findFirst({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            },
+            take: 1
           },
-          take: 1
+          variants: {
+            take: 1
+          }
         },
-        variants: {
-          take: 1
+        where: {
+          id: sortedProducts[i]
         }
-      },
-      where: {
-        id: {
-          in: sortedProducts
-        }
-      },
-      skip: (page - 1) * limit,
-      take: limit
-    })
+      })
+      if (products_other) {
+        products.push(products_other)
+      }
+    }
     if (products.length < 10) {
       const top_bought_products_id = await prisma.analyze_product_monthly.groupBy({
         by: ['product_id'],
@@ -544,8 +549,7 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
           },
           where: {
             id: top_bought_products_id[i].product_id
-          },
-          take: limit
+          }
         })
         if (products_other) {
           products.push(products_other)
