@@ -464,7 +464,6 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
     const cart_products_id: number[] = cart_products_id_neo4j.records.map((record) => record.get('p2.id'))
     const viewed_products_id: number[] = viewed_products_id_neo4j.records.map((record) => record.get('p2.id'))
     const liked_products_id: number[] = liked_products_id_neo4j.records.map((record) => record.get('p2.id'))
-
     // Tạo một đối tượng để lưu trữ id sản phẩm và trọng số tương ứng
     const productWeights: { [id: number]: number } = {}
 
@@ -492,31 +491,33 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
 
     // Sắp xếp mảng sản phẩm dựa trên trọng số
     const sortedProducts = allProducts.sort((a, b) => productWeights[b] - productWeights[a])
-
+    const products: any[] = []
     // Bây giờ, sortedProducts chứa id sản phẩm được sắp xếp theo trọng số
-    const products = await prisma.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        product_image: {
-          select: {
-            image: true,
-            color_id: true
+
+    for (let i = 0; i < sortedProducts.length && i < limit; i++) {
+      const products_other = await prisma.product.findFirst({
+        select: {
+          id: true,
+          name: true,
+          product_image: {
+            select: {
+              image: true,
+              color_id: true
+            },
+            take: 1
           },
-          take: 1
+          variants: {
+            take: 1
+          }
         },
-        variants: {
-          take: 1
+        where: {
+          id: sortedProducts[i]
         }
-      },
-      where: {
-        id: {
-          in: sortedProducts
-        }
-      },
-      skip: (page - 1) * limit,
-      take: limit
-    })
+      })
+      if (products_other) {
+        products.push(products_other)
+      }
+    }
     if (products.length < 10) {
       const top_bought_products_id = await prisma.analyze_product_monthly.groupBy({
         by: ['product_id'],
@@ -548,8 +549,7 @@ export const getRecommendProductFromOtherUser = async (req: Request, res: Respon
           },
           where: {
             id: top_bought_products_id[i].product_id
-          },
-          take: limit
+          }
         })
         if (products_other) {
           products.push(products_other)

@@ -90,12 +90,20 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
       })
     }
 
+    const paymentLink = await payos.createPaymentLink({
+      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
+      orderCode: Number((new Date().getTime() / 1000).toFixed(0)),
+      amount: orderInfomation.amount,
+      description: `Thanh toán đơn hàng`
+    })
     // create Order
     const newOrder = await prisma.order.create({
       data: {
         state: ORDER_STATE.WAITING,
         description: orderInfomation.description || null,
         amount: orderInfomation.amount,
+        payment_link: paymentLink,
         voucher_id: orderInfomation.voucher_id || null,
         recipient_information_id: orderInfomation.recipient_information_id,
         shipping_method_id: orderInfomation.shipping_method_id,
@@ -141,23 +149,8 @@ export const createOrder = async (req: Request, res: Response, next: NextFunctio
     }
 
     createOrderService(orderInfomation.variant_order)
-    const paymentLink = await payos.createPaymentLink({
-      cancelUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
-      returnUrl: 'https://e-commerce-project-42o.pages.dev/checkout',
-      orderCode: newOrder.id,
-      amount: newOrder.amount,
-      description: `Thanh toán đơn hàng ${newOrder.id}`
-    })
 
-    const orderUpdate = await prisma.order.update({
-      where: {
-        id: newOrder.id
-      },
-      data: {
-        payment_link: paymentLink
-      }
-    })
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', orderUpdate))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS', newOrder))
   } catch (error: any) {
     console.log(error)
     next(error)
@@ -285,7 +278,6 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
       throw new AppError('BAD_REQUEST', 'ORDER_IS_COMPLETED')
     }
     if (checkOrder.state === ORDER_STATE.WAITING && (state === ORDER_STATE.CONFIRM || state === ORDER_STATE.CANCEL)) {
-      
       if (state === ORDER_STATE.CANCEL) {
         const year = dayjs(checkOrder.created_at).year()
         const month = dayjs(checkOrder.created_at).month() + 1
@@ -333,7 +325,7 @@ export const updateOrderStateAdmin = async (req: Request, res: Response, next: N
     } else {
       throw new AppError('BAD_REQUEST', 'INVALID_PARAMS')
     }
-    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS',))
+    return res.status(200).json(resultTemplate('SUCCESS', 'SUCCESS'))
   } catch (error: any) {
     next(error)
   }
