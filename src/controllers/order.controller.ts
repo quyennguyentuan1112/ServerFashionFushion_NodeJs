@@ -9,7 +9,8 @@ import {
   IGetOrderDetail,
   IGetOrderOfUser,
   IOrderDetailOfUserNotYetReview,
-  IUpdateOrderState
+  IUpdateOrderState,
+  IUpdatePaymentMethod
 } from '@/schema/order.schema'
 import { ORDER_STATE } from '@/config/constants'
 import {
@@ -483,6 +484,38 @@ export const orderDetailOfUserNotYetReview = async (req: Request, res: Response,
 
     return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
   } catch (error: any) {
+    next(error)
+  }
+}
+
+export const updatePaymentMethod = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { order_id, payment_method_id } = req.body as IUpdatePaymentMethod
+    const { user } = req
+    const order = await prisma.order.findFirst({
+      where: {
+        id: order_id,
+        recipient_information: {
+          user_id: user?.id
+        }
+      }
+    })
+    if (!order) {
+      throw new AppError('BAD_REQUEST', 'ORDER_NOT_FOUND')
+    }
+    if (order.transaction_at) {
+      throw new AppError('BAD_REQUEST', 'CANT_CHANGE_PAYMENT_METHOD')
+    }
+    const result = await prisma.order.update({
+      where: {
+        id: order_id
+      },
+      data: {
+        payment_method_id: payment_method_id
+      }
+    })
+    return res.json(resultTemplate('SUCCESS', 'SUCCESS', result))
+  } catch (error) {
     next(error)
   }
 }
