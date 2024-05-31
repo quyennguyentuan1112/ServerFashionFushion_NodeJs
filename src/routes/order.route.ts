@@ -10,7 +10,8 @@ import {
   updateOrderStateAdmin,
   userCancelOrder,
   orderDetailOfUserNotYetReview,
-  getOrderAdmin
+  getOrderAdmin,
+  updatePaymentMethod
 } from '@/controllers/order.controller'
 import {
   createOrderSchema,
@@ -19,6 +20,7 @@ import {
   getOrderOfUserSchema,
   orderDetailOfUserNotYetReviewSchema,
   updateOrderStateSchema,
+  updatePaymentMethodSchema,
   userCancelOrderSchema
 } from '@/schema/order.schema'
 
@@ -37,6 +39,14 @@ const OrderRoute = (app: Express) => {
     validate({ schema: userCancelOrderSchema, part: 'query' }),
     userCancelOrder
   )
+
+  router.patch(
+    '/user/payment',
+    validateUser,
+    validate({ schema: updatePaymentMethodSchema, part: 'body' }),
+    updatePaymentMethod
+  )
+
   router.get('/admin', validateAdmin, validate({ schema: getOrderAdminSchema, part: 'query' }), getOrderAdmin)
 
   router.patch(
