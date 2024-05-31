@@ -68,7 +68,8 @@ export const MESSAGE = {
   INVALID_VARIANT_LIST: 'Invalid variant list',
   PARENT_CATEGORY_NOT_FOUND: 'Parent category not found',
   CHILD_CATEGORY_NOT_FOUND: 'Child category not found',
-  INVALID_PARENT_CATEGORY: 'Invalid parent category'
+  INVALID_PARENT_CATEGORY: 'Invalid parent category',
+  CANT_CHANGE_PAYMENT_METHOD: 'Can not change payment method'
 } as const
 
 export type MessageKeyType = keyof typeof MESSAGE

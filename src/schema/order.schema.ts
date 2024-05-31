@@ -88,3 +88,10 @@ export const orderDetailOfUserNotYetReviewSchema = Type.Object({
   page: Type.Optional(numberSchema)
 })
 export type IOrderDetailOfUserNotYetReview = Static<typeof orderDetailOfUserNotYetReviewSchema>
+
+export const updatePaymentMethodSchema = Type.Object({
+  order_id: Type.Number(),
+  payment_method_id: Type.Number()
+})
+
+export type IUpdatePaymentMethod = Static<typeof updatePaymentMethodSchema>
