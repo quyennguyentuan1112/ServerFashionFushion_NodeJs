@@ -90,6 +90,7 @@ export const getReviewOfUser = async (req: Request, res: Response, next: NextFun
         rating: true,
         is_disable: true,
         created_at: true,
+        image: true,
         user: {
           select: {
             id: true,
