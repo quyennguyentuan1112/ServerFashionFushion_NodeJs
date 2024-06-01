@@ -61,7 +61,6 @@ export const getProductService = async ({
       return []
     }
   }
-
   const handleSortBy = async (orderBy?: any) => {
     const variants = await prisma.variant.findMany({
       include: {
@@ -72,6 +71,7 @@ export const getProductService = async ({
             avg_rating: true,
             product_image: {
               select: {
+                id: true,
                 image: true,
                 color_id: true
               },
@@ -133,7 +133,15 @@ export const getProductService = async ({
     })
     const products = variants.map((item) => ({ variants: [{ ...item, product: undefined }], ...item.product }))
     if (image && !orderBy) {
-      products.sort((a, b) => product_images_id.indexOf(a.id) - product_images_id.indexOf(b.id))
+      products.sort((a, b) => {
+        const aImageId = a.product_image[0]?.id ?? -1 // Nếu không có product_image hoặc id, đặt giá trị là -1
+        const bImageId = b.product_image[0]?.id ?? -1 // Nếu không có product_image hoặc id, đặt giá trị là -1
+        const aIndex = product_images_id.indexOf(aImageId)
+        const bIndex = product_images_id.indexOf(bImageId)
+
+        // Nếu id không tồn tại trong product_images_id, đặt giá trị là Infinity để sắp xếp nó ra cuối cùng
+        return (aIndex === -1 ? Infinity : aIndex) - (bIndex === -1 ? Infinity : bIndex)
+      })
     }
     return products
   }
